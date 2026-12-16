@@ -82,7 +82,7 @@ for ex, rex, rname, rel in PAIRS:
             if r.correctness == 1: allz.append(z)
             cand.append(dict(vid=vid, rep=int(r.repetition_number), s=s, e=e, correct=int(r.correctness), sub=str(r.exercise_subtype),
                              person=int(r.person_id), z=z, ref_for=ref_for, conf=float(dd['conf'][s:e].mean()), Q=G[s:e], dd=dd, mirrored=mirrored))
-    thr = float(np.percentile(np.concatenate(allz), 90)); thresholds[ex] = thr      # red = beyond 90% of correct reps by other people
+    thr = float(np.percentile(np.concatenate(allz), 75)); thresholds[ex] = thr      # red = beyond 75% of correct reps by other people
     bestvid = max({c['vid'] for c in cand}, key=lambda v: np.mean([c['conf'] for c in cand if c['vid'] == v]) if
                   {c['correct'] for c in cand if c['vid'] == v} == {0, 1} else 0)
     pick = [c for c in cand if c['vid'] == bestvid and c['correct']][:2] + [c for c in cand if c['vid'] == bestvid and not c['correct']][:2]

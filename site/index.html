@@ -432,7 +432,7 @@ function chooseRep(p){
     <p class="muted" style="margin:0">${p.exercise} against AIRS ${p.airs}, ${p.airs_name.toLowerCase()}<span class="rel">${p.relation === 'same' ? 'same movement' : 'similar movement'}</span>${p.mirrored ? '. Done with the other side, so it was compared mirrored.' : '.'}</p>
     <div class="parts">${partsHtml(p.red_share)}</div>
     ${any ? `<ul class="diffs">${p.sentences.map(s => `<li><i></i><span>${s}</span></li>`).join('')}</ul>` : '<p>No body part strays further from the therapist than correct repetitions by other people usually do.</p>'}
-    <p class="note">Red means a body part moved further from the therapist's repetition than 90% of correct repetitions by other people do. It shows where this person's movement differs from the AIRS reference. It is not the expert's verdict: in our tests, correct and incorrect outside repetitions were about equally far from the therapist (AUC about 0.6).</p>`;
+    <p class="note">Red means a body part moved further from the therapist's repetition than three out of four correct repetitions by other people do. It shows where this person's movement differs from the AIRS reference. It is not the expert's verdict: in our tests, correct and incorrect outside repetitions were about equally far from the therapist (AUC about 0.6).</p>`;
 }
 
 // ---------- upload
