@@ -1,0 +1,184 @@
+{
+ "correct_vs_incorrect_auc": {
+  "same camera (front cam \u2192 front cam)": {
+   "baseline raw keypoints": {
+    "arm abduction": 0.722,
+    "arm VW raise": 0.687,
+    "push-ups": 0.68,
+    "leg abduction": 0.709,
+    "forward lunge": 0.527,
+    "squat": 0.544,
+    "mean": 0.645
+   },
+   "geometry features (app)": {
+    "arm abduction": 0.694,
+    "arm VW raise": 0.657,
+    "push-ups": 0.791,
+    "leg abduction": 0.633,
+    "forward lunge": 0.499,
+    "squat": 0.553,
+    "mean": 0.638
+   }
+  },
+  "different camera (side cam \u2192 front-cam references)": {
+   "baseline raw keypoints": {
+    "arm abduction": 0.516,
+    "arm VW raise": 0.236,
+    "push-ups": 0.619,
+    "leg abduction": 0.453,
+    "forward lunge": 0.482,
+    "squat": 0.482,
+    "mean": 0.465
+   },
+   "geometry features (app)": {
+    "arm abduction": 0.379,
+    "arm VW raise": 0.546,
+    "push-ups": 0.366,
+    "leg abduction": 0.675,
+    "forward lunge": 0.49,
+    "squat": 0.598,
+    "mean": 0.509
+   }
+  }
+ },
+ "verdict_same_camera": {
+  "threshold": "1.1 x median correct distance",
+  "sensitivity": 0.545,
+  "specificity": 0.65,
+  "note": "threshold chosen on the same data, so this is an optimistic upper bound"
+ },
+ "verdict_fixed_1.5x": {
+  "sensitivity": 0.265,
+  "specificity": 0.905
+ },
+ "exercise_recognition": {
+  "same camera, baseline raw keypoints": {
+   "accuracy": 0.93,
+   "per_exercise": {
+    "arm abduction": 0.959,
+    "arm VW raise": 1.0,
+    "push-ups": 1.0,
+    "leg abduction": 0.948,
+    "forward lunge": 0.694,
+    "squat": 0.983
+   },
+   "n": 300,
+   "chance": 0.167
+  },
+  "different camera, baseline raw keypoints": {
+   "accuracy": 0.367,
+   "per_exercise": {
+    "arm abduction": 0.83,
+    "arm VW raise": 1.0,
+    "push-ups": 0.0,
+    "leg abduction": 0.192,
+    "forward lunge": 0.0,
+    "squat": 0.0
+   },
+   "n": 300,
+   "chance": 0.167
+  },
+  "same camera, geometry features (app)": {
+   "accuracy": 0.843,
+   "per_exercise": {
+    "arm abduction": 0.918,
+    "arm VW raise": 1.0,
+    "push-ups": 0.917,
+    "leg abduction": 0.724,
+    "forward lunge": 0.51,
+    "squat": 0.983
+   },
+   "n": 300,
+   "chance": 0.167
+  },
+  "different camera, geometry features (app)": {
+   "accuracy": 0.643,
+   "per_exercise": {
+    "arm abduction": 0.745,
+    "arm VW raise": 0.984,
+    "push-ups": 0.0,
+    "leg abduction": 0.481,
+    "forward lunge": 0.6,
+    "squat": 0.687
+   },
+   "n": 300,
+   "chance": 0.167
+  }
+ },
+ "pose_confidence": {
+  "front_camera_per_exercise": {
+   "arm abduction": 0.823,
+   "arm VW raise": 0.902,
+   "push-ups": 0.814,
+   "leg abduction": 0.873,
+   "forward lunge": 0.848,
+   "squat": 0.873
+  },
+  "side_camera_per_exercise": {
+   "arm abduction": 0.879,
+   "arm VW raise": 0.893,
+   "push-ups": 0.938,
+   "leg abduction": 0.868,
+   "forward lunge": 0.89,
+   "squat": 0.876
+  },
+  "by_orientation_front_cam": {
+   "front": 0.906,
+   "half-profile": 0.822,
+   "profile": 0.814
+  },
+  "by_lights_front_cam": {
+   "lights off": 0.919,
+   "lights on": 0.837
+  },
+  "frames_with_person_detected": 1.0
+ },
+ "n": {
+  "reps_cam17": 1069,
+  "reps_cam18": 537,
+  "people": 10,
+  "incorrect_share": 0.469
+ },
+ "correct_vs_incorrect_auc_own_reference": {
+  "same camera": {
+   "baseline raw keypoints": {
+    "arm abduction": 0.975,
+    "arm VW raise": 0.899,
+    "push-ups": 0.994,
+    "leg abduction": 0.882,
+    "forward lunge": 0.914,
+    "squat": 0.892,
+    "mean": 0.926
+   },
+   "geometry features (app)": {
+    "arm abduction": 0.952,
+    "arm VW raise": 0.881,
+    "push-ups": 0.991,
+    "leg abduction": 0.878,
+    "forward lunge": 0.9,
+    "squat": 0.89,
+    "mean": 0.915
+   }
+  },
+  "different camera (side-cam query, front-cam references)": {
+   "baseline raw keypoints": {
+    "arm abduction": 0.548,
+    "arm VW raise": 0.27,
+    "push-ups": 0.617,
+    "leg abduction": 0.446,
+    "forward lunge": 0.387,
+    "squat": 0.431,
+    "mean": 0.45
+   },
+   "geometry features (app)": {
+    "arm abduction": 0.468,
+    "arm VW raise": 0.662,
+    "push-ups": 0.357,
+    "leg abduction": 0.518,
+    "forward lunge": 0.587,
+    "squat": 0.586,
+    "mean": 0.53
+   }
+  }
+ }
+}

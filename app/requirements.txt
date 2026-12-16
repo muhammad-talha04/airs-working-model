@@ -1,0 +1,10 @@
+numpy
+scipy
+numba
+pandas
+scikit-learn
+altair
+streamlit>=1.40
+opencv-python-headless
+# only needed to check your own uploaded videos (pulls in PyTorch, about 1 GB):
+ultralytics

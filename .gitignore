@@ -1,0 +1,5 @@
+data/videos/
+__pycache__/
+*.pyc
+.venv/
+*.part

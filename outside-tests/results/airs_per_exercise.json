@@ -1,0 +1,330 @@
+[
+ {
+  "exercise": "GKR_01",
+  "videos": 5,
+  "baseline": 0.4,
+  "geometry": 1.0,
+  "pose_conf": 0.779,
+  "low_conf_frames": 0.0
+ },
+ {
+  "exercise": "GKR_02",
+  "videos": 6,
+  "baseline": 0.17,
+  "geometry": 1.0,
+  "pose_conf": 0.924,
+  "low_conf_frames": 0.0
+ },
+ {
+  "exercise": "GKR_03",
+  "videos": 7,
+  "baseline": 0.21,
+  "geometry": 0.79,
+  "pose_conf": 0.848,
+  "low_conf_frames": 0.0
+ },
+ {
+  "exercise": "GKR_04",
+  "videos": 5,
+  "baseline": 0.4,
+  "geometry": 1.0,
+  "pose_conf": 0.86,
+  "low_conf_frames": 0.0
+ },
+ {
+  "exercise": "GKR_05",
+  "videos": 7,
+  "baseline": 0.5,
+  "geometry": 0.93,
+  "pose_conf": 0.835,
+  "low_conf_frames": 0.0
+ },
+ {
+  "exercise": "GKR_06",
+  "videos": 5,
+  "baseline": 0.6,
+  "geometry": 1.0,
+  "pose_conf": 0.891,
+  "low_conf_frames": 0.0
+ },
+ {
+  "exercise": "GKR_07",
+  "videos": 6,
+  "baseline": 0.17,
+  "geometry": 1.0,
+  "pose_conf": 0.831,
+  "low_conf_frames": 0.0
+ },
+ {
+  "exercise": "GKR_08",
+  "videos": 8,
+  "baseline": 0.44,
+  "geometry": 0.88,
+  "pose_conf": 0.884,
+  "low_conf_frames": 0.0
+ },
+ {
+  "exercise": "GKR_09",
+  "videos": 5,
+  "baseline": 0.8,
+  "geometry": 1.0,
+  "pose_conf": 0.911,
+  "low_conf_frames": 0.0
+ },
+ {
+  "exercise": "GKR_10",
+  "videos": 10,
+  "baseline": 0.4,
+  "geometry": 1.0,
+  "pose_conf": 0.865,
+  "low_conf_frames": 0.0
+ },
+ {
+  "exercise": "GKR_11",
+  "videos": 9,
+  "baseline": 0.33,
+  "geometry": 1.0,
+  "pose_conf": 0.931,
+  "low_conf_frames": 0.0
+ },
+ {
+  "exercise": "GKR_12",
+  "videos": 8,
+  "baseline": 0.25,
+  "geometry": 0.94,
+  "pose_conf": 0.94,
+  "low_conf_frames": 0.002
+ },
+ {
+  "exercise": "GKR_13",
+  "videos": 10,
+  "baseline": 0.3,
+  "geometry": 1.0,
+  "pose_conf": 0.859,
+  "low_conf_frames": 0.0
+ },
+ {
+  "exercise": "GKR_14",
+  "videos": 8,
+  "baseline": 0.12,
+  "geometry": 0.5,
+  "pose_conf": 0.82,
+  "low_conf_frames": 0.0
+ },
+ {
+  "exercise": "GKR_15",
+  "videos": 11,
+  "baseline": 0.14,
+  "geometry": 0.36,
+  "pose_conf": 0.867,
+  "low_conf_frames": 0.0
+ },
+ {
+  "exercise": "GKR_16",
+  "videos": 8,
+  "baseline": 0.06,
+  "geometry": 0.12,
+  "pose_conf": 0.885,
+  "low_conf_frames": 0.0
+ },
+ {
+  "exercise": "GKR_17",
+  "videos": 9,
+  "baseline": 0.11,
+  "geometry": 0.5,
+  "pose_conf": 0.831,
+  "low_conf_frames": 0.0
+ },
+ {
+  "exercise": "GKR_18",
+  "videos": 11,
+  "baseline": 0.05,
+  "geometry": 0.18,
+  "pose_conf": 0.779,
+  "low_conf_frames": 0.0
+ },
+ {
+  "exercise": "GKR_19",
+  "videos": 7,
+  "baseline": 0.21,
+  "geometry": 0.93,
+  "pose_conf": 0.846,
+  "low_conf_frames": 0.0
+ },
+ {
+  "exercise": "GKR_20",
+  "videos": 9,
+  "baseline": 0.11,
+  "geometry": 0.61,
+  "pose_conf": 0.833,
+  "low_conf_frames": 0.0
+ },
+ {
+  "exercise": "GKR_21",
+  "videos": 9,
+  "baseline": 0.44,
+  "geometry": 0.94,
+  "pose_conf": 0.822,
+  "low_conf_frames": 0.0
+ },
+ {
+  "exercise": "GKR_22",
+  "videos": 8,
+  "baseline": 0.5,
+  "geometry": 0.94,
+  "pose_conf": 0.791,
+  "low_conf_frames": 0.0
+ },
+ {
+  "exercise": "GKR_23",
+  "videos": 9,
+  "baseline": 0.06,
+  "geometry": 0.33,
+  "pose_conf": 0.84,
+  "low_conf_frames": 0.0
+ },
+ {
+  "exercise": "GKR_24",
+  "videos": 9,
+  "baseline": 0.33,
+  "geometry": 0.44,
+  "pose_conf": 0.851,
+  "low_conf_frames": 0.0
+ },
+ {
+  "exercise": "GKR_25",
+  "videos": 10,
+  "baseline": 0.3,
+  "geometry": 0.9,
+  "pose_conf": 0.859,
+  "low_conf_frames": 0.0
+ },
+ {
+  "exercise": "TKR_03",
+  "videos": 5,
+  "baseline": 0.8,
+  "geometry": 1.0,
+  "pose_conf": 0.839,
+  "low_conf_frames": 0.0
+ },
+ {
+  "exercise": "TKR_06",
+  "videos": 5,
+  "baseline": 0.0,
+  "geometry": 0.9,
+  "pose_conf": 0.866,
+  "low_conf_frames": 0.0
+ },
+ {
+  "exercise": "TKR_07",
+  "videos": 4,
+  "baseline": 0.38,
+  "geometry": 1.0,
+  "pose_conf": 0.805,
+  "low_conf_frames": 0.0
+ },
+ {
+  "exercise": "TKR_08",
+  "videos": 5,
+  "baseline": 0.6,
+  "geometry": 1.0,
+  "pose_conf": 0.834,
+  "low_conf_frames": 0.0
+ },
+ {
+  "exercise": "TKR_09",
+  "videos": 4,
+  "baseline": 0.5,
+  "geometry": 1.0,
+  "pose_conf": 0.758,
+  "low_conf_frames": 0.0
+ },
+ {
+  "exercise": "TKR_10",
+  "videos": 7,
+  "baseline": 0.43,
+  "geometry": 1.0,
+  "pose_conf": 0.837,
+  "low_conf_frames": 0.0
+ },
+ {
+  "exercise": "TKR_12",
+  "videos": 6,
+  "baseline": 0.0,
+  "geometry": 1.0,
+  "pose_conf": 0.744,
+  "low_conf_frames": 0.0
+ },
+ {
+  "exercise": "TKR_13",
+  "videos": 5,
+  "baseline": 0.7,
+  "geometry": 1.0,
+  "pose_conf": 0.739,
+  "low_conf_frames": 0.0
+ },
+ {
+  "exercise": "TKR_14",
+  "videos": 7,
+  "baseline": 0.14,
+  "geometry": 1.0,
+  "pose_conf": 0.845,
+  "low_conf_frames": 0.0
+ },
+ {
+  "exercise": "TKR_15",
+  "videos": 7,
+  "baseline": 0.14,
+  "geometry": 1.0,
+  "pose_conf": 0.825,
+  "low_conf_frames": 0.0
+ },
+ {
+  "exercise": "TKR_16",
+  "videos": 7,
+  "baseline": 0.21,
+  "geometry": 0.57,
+  "pose_conf": 0.87,
+  "low_conf_frames": 0.0
+ },
+ {
+  "exercise": "TKR_17",
+  "videos": 7,
+  "baseline": 0.36,
+  "geometry": 1.0,
+  "pose_conf": 0.901,
+  "low_conf_frames": 0.0
+ },
+ {
+  "exercise": "TKR_18",
+  "videos": 7,
+  "baseline": 0.43,
+  "geometry": 1.0,
+  "pose_conf": 0.916,
+  "low_conf_frames": 0.0
+ },
+ {
+  "exercise": "TKR_20",
+  "videos": 8,
+  "baseline": 0.25,
+  "geometry": 0.38,
+  "pose_conf": 0.815,
+  "low_conf_frames": 0.0
+ },
+ {
+  "exercise": "TKR_21",
+  "videos": 7,
+  "baseline": 0.21,
+  "geometry": 0.29,
+  "pose_conf": 0.754,
+  "low_conf_frames": 0.0
+ },
+ {
+  "exercise": "TKR_23",
+  "videos": 5,
+  "baseline": 0.8,
+  "geometry": 1.0,
+  "pose_conf": 0.817,
+  "low_conf_frames": 0.0
+ }
+]

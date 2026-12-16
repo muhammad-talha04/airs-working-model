@@ -1,0 +1,8 @@
+ex,query,true,pred,nearest,n
+GKR_13,a1,a,a,a2,9
+GKR_13,a2,a,a,a1,9
+GKR_15,d1,d,d,d3,9
+GKR_15,d2,d,d,d3,9
+GKR_15,d3,d,d,d2,9
+GKR_24,b1,b,f,f,8
+GKR_24,b2,b,b,b1,8

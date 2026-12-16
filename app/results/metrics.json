@@ -1,0 +1,154 @@
+{
+ "baseline: raw keypoints (AIRS-style)": {
+  "same_recording": {
+   "n": 590,
+   "top1": 0.7610169491525424,
+   "top2": 0.8271186440677966,
+   "chance": 0.1421845574387947,
+   "sensitivity": 0.9322709163346613,
+   "specificity": 0.8068181818181818
+  },
+  "home_camera": {
+   "n": 590,
+   "top1": 0.3,
+   "top2": 0.45084745762711864,
+   "chance": 0.1421845574387947,
+   "sensitivity": 0.8605577689243028,
+   "specificity": 0.3181818181818182
+  },
+  "takes": {
+   "n": 7,
+   "top1": 0.5714285714285714,
+   "top2": 0.5714285714285714,
+   "chance": 0.11507936507936509,
+   "sensitivity": 0.8571428571428571,
+   "specificity": NaN
+  },
+  "GKR": {
+   "n": 398,
+   "top1": 0.27638190954773867,
+   "top2": 0.41959798994974873,
+   "chance": 0.13037409268565048,
+   "sensitivity": 0.8567251461988304,
+   "specificity": 0.30357142857142855
+  },
+  "TKR": {
+   "n": 192,
+   "top1": 0.3489583333333333,
+   "top2": 0.515625,
+   "chance": 0.16666666666666666,
+   "sensitivity": 0.86875,
+   "specificity": 0.34375
+  }
+ },
+ "geometry features, equal weights": {
+  "same_recording": {
+   "n": 590,
+   "top1": 0.7847457627118644,
+   "top2": 0.847457627118644,
+   "chance": 0.1421845574387947,
+   "sensitivity": 0.9402390438247012,
+   "specificity": 0.8068181818181818
+  },
+  "home_camera": {
+   "n": 590,
+   "top1": 0.7779661016949152,
+   "top2": 0.8440677966101695,
+   "chance": 0.1421845574387947,
+   "sensitivity": 0.9422310756972112,
+   "specificity": 0.8068181818181818
+  },
+  "takes": {
+   "n": 7,
+   "top1": 0.8571428571428571,
+   "top2": 0.8571428571428571,
+   "chance": 0.11507936507936509,
+   "sensitivity": 1.0,
+   "specificity": NaN
+  },
+  "GKR": {
+   "n": 398,
+   "top1": 0.7386934673366834,
+   "top2": 0.8140703517587939,
+   "chance": 0.13037409268565048,
+   "sensitivity": 0.9269005847953217,
+   "specificity": 0.7857142857142857
+  },
+  "TKR": {
+   "n": 192,
+   "top1": 0.859375,
+   "top2": 0.90625,
+   "chance": 0.16666666666666666,
+   "sensitivity": 0.975,
+   "specificity": 0.84375
+  }
+ },
+ "geometry features, learned weights": {
+  "same_recording": {
+   "n": 590,
+   "top1": 0.7779661016949152,
+   "top2": 0.8542372881355932,
+   "chance": 0.1421845574387947,
+   "sensitivity": 0.9402390438247012,
+   "specificity": 0.8068181818181818
+  },
+  "home_camera": {
+   "n": 590,
+   "top1": 0.7677966101694915,
+   "top2": 0.8457627118644068,
+   "chance": 0.1421845574387947,
+   "sensitivity": 0.9382470119521913,
+   "specificity": 0.7954545454545454
+  },
+  "takes": {
+   "n": 7,
+   "top1": 0.8571428571428571,
+   "top2": 0.8571428571428571,
+   "chance": 0.11507936507936509,
+   "sensitivity": 1.0,
+   "specificity": NaN
+  },
+  "GKR": {
+   "n": 398,
+   "top1": 0.7361809045226131,
+   "top2": 0.8241206030150754,
+   "chance": 0.13037409268565048,
+   "sensitivity": 0.9210526315789473,
+   "specificity": 0.7678571428571429
+  },
+  "TKR": {
+   "n": 192,
+   "top1": 0.8333333333333334,
+   "top2": 0.890625,
+   "chance": 0.16666666666666666,
+   "sensitivity": 0.975,
+   "specificity": 0.84375
+  }
+ },
+ "app_uses": "equal weights",
+ "videos": 295,
+ "exercises": 41,
+ "learned_feature_weights": {
+  "right wrist forward": 2.033,
+  "left wrist forward": 1.334,
+  "trunk tilt": 1.192,
+  "left knee angle": 1.144,
+  "right knee angle": 1.129,
+  "right wrist height": 1.101,
+  "right knee forward": 1.101,
+  "right elbow angle": 1.028,
+  "left elbow angle": 1.015,
+  "left knee forward": 0.922,
+  "right knee height": 0.871,
+  "left ankle height": 0.826,
+  "right ankle height": 0.812,
+  "left knee height": 0.779,
+  "right hip angle": 0.719,
+  "left hip angle": 0.698,
+  "right shoulder angle": 0.661,
+  "left wrist height": 0.659,
+  "left shoulder angle": 0.647,
+  "right ankle forward": 0.634,
+  "left ankle forward": 0.568
+ }
+}
