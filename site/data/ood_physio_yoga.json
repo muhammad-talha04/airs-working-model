@@ -1,0 +1,108 @@
+{
+ "physio_phone_videos": {
+  "clips": 114,
+  "people": 8,
+  "exercises": 13,
+  "recognition_accuracy_leave_one_person_out": 0.789,
+  "chance": 0.077,
+  "per_exercise_accuracy": {
+   "E1": 0.875,
+   "E2": 0.75,
+   "E3": 1.0,
+   "E4": 1.0,
+   "E5": 0.833,
+   "E6": 0.875,
+   "E7": 1.0,
+   "E8": 0.5,
+   "E9": 0.571,
+   "E10": 0.571,
+   "E11": 0.75,
+   "E12": 0.444,
+   "E13": 1.0
+  },
+  "pose_confidence_per_exercise": {
+   "E1": 0.809,
+   "E2": 0.786,
+   "E3": 0.792,
+   "E4": 0.826,
+   "E5": 0.964,
+   "E6": 0.799,
+   "E7": 0.821,
+   "E8": 0.806,
+   "E9": 0.816,
+   "E10": 0.894,
+   "E11": 0.889,
+   "E12": 0.855,
+   "E13": 0.931
+  },
+  "mean_pose_confidence": 0.845,
+  "frames_with_person": 0.999
+ },
+ "out_of_domain": {
+  "airs_median_distance": 1.001,
+  "reject_threshold_95pct": 3.15,
+  "sets": {
+   "home workouts (QEVD)": {
+    "windows": 36,
+    "median_distance": 3.831,
+    "share_accepted_as_AIRS_exercise": 0.028
+   },
+   "physio phone videos": {
+    "windows": 54,
+    "median_distance": 4.583,
+    "share_accepted_as_AIRS_exercise": 0.056
+   },
+   "rehab lab videos (REHAB24-6)": {
+    "windows": 60,
+    "median_distance": 3.343,
+    "share_accepted_as_AIRS_exercise": 0.467
+   }
+  },
+  "note": "A clip whose nearest AIRS reference is farther than the threshold would be reported as \"not one of the known exercises\"."
+ },
+ "yoga_images": {
+  "images": 1070,
+  "poses": 107,
+  "person_found": 0.989,
+  "mean_confidence": 0.732,
+  "share_images_all_17_points_usable": 0.291,
+  "hardest_poses": {
+   "salamba sirsasana": 0.406,
+   "urdhva dhanurasana": 0.46,
+   "dwi pada viparita dandasana": 0.478,
+   "ardha pincha mayurasana": 0.501,
+   "balasana": 0.52,
+   "paschimottanasana": 0.522,
+   "adho mukha vriksasana": 0.526,
+   "janu sirsasana": 0.528
+  },
+  "easiest_poses": {
+   "utthita parsvakonasana": 0.899,
+   "vasisthasana": 0.899,
+   "tulasana": 0.919,
+   "vriksasana": 0.92,
+   "virabhadrasana ii": 0.921
+  },
+  "per_keypoint_confidence": {
+   "nose": 0.753,
+   "left eye": 0.614,
+   "right eye": 0.591,
+   "left ear": 0.511,
+   "right ear": 0.506,
+   "left shoulder": 0.897,
+   "right shoulder": 0.895,
+   "left elbow": 0.826,
+   "right elbow": 0.827,
+   "left wrist": 0.795,
+   "right wrist": 0.796,
+   "left hip": 0.89,
+   "right hip": 0.889,
+   "left knee": 0.787,
+   "right knee": 0.788,
+   "left ankle": 0.606,
+   "right ankle": 0.607
+  }
+ },
+ "qevd_conf": 0.741,
+ "qevd_sessions": 12
+}

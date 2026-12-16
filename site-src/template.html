@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AIRS working model: exercise error detection from video</title>
+<meta name="description" content="A working model that extends the AIRS rehabilitation study: pose estimation, body-geometry features and DTW matching, tested on the AIRS videos and on outside data.">
+<style>
+:root{color-scheme:light;--bg:#ffffff;--panel:#f6f7f9;--text:#191919;--muted:#5f6368;--line:#e3e5e8;--grid:#eceef1;
+ --s1:#257de0;--s2:#f47230;--s3:#00b894;--accent:#257de0;--warn:#a15c00}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#151617;--panel:#1e2022;--text:#efefef;--muted:#a4a7ab;--line:#2e3134;--grid:#2a2d30;
+ --s1:#338ced;--s2:#e76624;--s3:#00a888;--accent:#5aa2f2;--warn:#f0b25a}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:860px;margin:0 auto;padding:40px 22px 80px}
+nav{position:sticky;top:0;background:var(--bg);border-bottom:1px solid var(--line);z-index:2}
+nav div{max-width:860px;margin:0 auto;padding:10px 22px;display:flex;gap:18px;flex-wrap:wrap;font-size:14px}
+nav a{color:var(--muted);text-decoration:none}nav a:hover{color:var(--text)}
+h1{font-size:30px;line-height:1.25;margin:0 0 10px}
+h2{font-size:22px;margin:56px 0 10px;padding-top:8px}
+h3{font-size:17px;margin:28px 0 6px}
+p,li{color:var(--text)}.muted{color:var(--muted)}
+a{color:var(--accent)}
+.lead{font-size:18px;color:var(--muted);margin:0 0 22px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:22px 0}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.stat b{display:block;font-size:26px;line-height:1.2}
+.stat span{font-size:13px;color:var(--muted)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin:16px 0}
+.note{border-left:3px solid var(--warn);background:var(--panel);padding:10px 14px;border-radius:0 8px 8px 0;margin:16px 0;font-size:15px}
+.flow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:16px 0;font-size:14px}
+.flow span{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+.flow em{color:var(--muted);font-style:normal}
+img.shot{width:100%;border:1px solid var(--line);border-radius:10px;margin:10px 0}
+table{width:100%;border-collapse:collapse;font-size:14px;margin:10px 0}
+th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}
+th{color:var(--muted);font-weight:600}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+.cell{display:inline-block;min-width:44px;background:linear-gradient(90deg,color-mix(in srgb,var(--s1) 28%,transparent) var(--w),transparent var(--w));padding:0 4px;border-radius:3px}
+details{margin:10px 0}summary{cursor:pointer;color:var(--accent)}
+.chart{width:100%;height:auto;margin:6px 0 4px}
+.chart text{fill:var(--text);font-size:12px}.chart .tick{fill:var(--muted);font-size:11px}.chart .val{fill:var(--muted);font-size:11px}
+.chart .grid{stroke:var(--grid)}.chart .chance{stroke:var(--muted);stroke-dasharray:4 3}
+.chart .bar:hover rect:first-of-type{opacity:.8}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--muted);margin-top:8px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.legend i.dash{border-top:2px dashed var(--muted);height:0;width:16px;border-radius:0;vertical-align:3px}
+code,pre{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13.5px}
+pre{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px;overflow:auto}
+.btn{display:inline-block;background:var(--accent);color:#fff;text-decoration:none;padding:9px 14px;border-radius:8px;margin:4px 8px 4px 0;font-size:15px}
+footer{margin-top:60px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:18px}
+</style>
+</head>
+<body>
+<nav><div><a href="#what">What it is</a><a href="#airs">AIRS results</a><a href="#outside">Outside data</a><a href="#confidence">Pose confidence</a><a href="#unknown">Unknown movements</a><a href="#limits">Limits</a><a href="#run">Run it</a></div></nav>
+<main>
+<h1>A working model for AIRS: finding exercise errors in home videos</h1>
+<p class="lead">Muhammad Talha · BS Data Science, Government College University Faisalabad · contribution to the AIRS rehabilitation study (Baranyi et al.), December 2026</p>
+
+<div class="stats">
+ <div class="stat"><b>{{home}}</b><span>right verdict when the clip comes from a different camera (raw keypoints: {{home_base}})</span></div>
+ <div class="stat"><b>{{n90}} / 41</b><span>AIRS exercises at 90% or more</span></div>
+ <div class="stat"><b>{{auc_own}}</b><span>AUC for correct vs incorrect on outside data when the patient's own correct repetition is the reference</span></div>
+ <div class="stat"><b>{{rec_diff}}</b><span>exercise recognised from a camera at 90° to the references</span></div>
+</div>
+
+<h2 id="what">What it is</h2>
+<p>AIRS records a patient doing a home exercise and compares it with the therapist's correct recording. This model does that comparison automatically on the public AIRS videos (295 videos, 41 knee-surgery exercises, 25 after cruciate ligament surgery and 16 after knee replacement). For every new clip it says whether the movement matches the correct execution or one of the acted errors, and which body part differs.</p>
+<div class="flow"><span>Video</span><em>→</em><span>YOLO11n-pose, 17 body points, 10 fps</span><em>→</em><span>21 body-relative features: joint angles, trunk tilt, limb positions in torso units</span><em>→</em><span>DTW against the therapist's references</span><em>→</em><span>Verdict, body part, text prompt for a vision-language model</span></div>
+<p>The key change from the AIRS baseline is the features. Raw keypoints change when the patient stands closer, further, or on the other side of the camera. Angles and torso-scaled positions do not, so the same movement looks the same from a different phone.</p>
+<img class="shot" src="https://raw.githubusercontent.com/muhammad-talha04/airs-working-model/main/app/docs/app_screenshot.png" alt="Screenshot of the Streamlit app showing a verdict and the body parts that differ">
+<p class="muted">The local app (Streamlit). Upload a clip, pick the exercise, get the verdict, the frames that differ most and a prompt for a vision-language model.</p>
+
+<h2 id="airs">Results on the AIRS videos</h2>
+<p>Each video is split in half. One half goes into the reference gallery, the other half is the query, and the model must pick the right video (correct, or error a, b, c...). In the "different camera" test the query is re-projected as if filmed by another phone: closer or further, tilted up to 8°, and on the other side half the time.</p>
+{{airs_chart}}
+<p>Separate takes of the same error, filmed as different recordings: {{takes}} matched correctly. On the different-camera test the model catches {{sens}} of acted errors, and {{spec}} of correct clips are left unflagged (raw keypoints: {{spec_base}}).</p>
+<div class="note"><b>Read this with care.</b> In the halves test the two halves come from the same recording, so the model can partly recognise the recording rather than the movement. An audit found that in 79% of home-camera queries the nearest reference was the query's own recording. The separate-takes test and the outside-data tests below avoid this problem.</div>
+<details><summary>Accuracy and pose confidence for each of the 41 exercises</summary>
+<p class="muted">{{n_perfect}} exercises are at 100%. The weakest are {{weak}}: exercises where the errors are small changes in a static hold, which a single front camera at 2D cannot see well. Pose confidence is the mean YOLO keypoint confidence (0 to 1).</p>
+<table><thead><tr><th>Exercise</th><th>Videos</th><th class="num">Raw keypoints</th><th class="num">This model</th><th class="num">Pose confidence</th></tr></thead><tbody>{{per_rows}}</tbody></table>
+</details>
+
+<h2 id="outside">Tests on outside data</h2>
+<p>The AIRS videos are only one clinic and one camera set-up. To see whether the method holds up on people, rooms and cameras it has never seen, I ran the same pipeline, with no changes and no re-tuning, on public data from other groups.</p>
+
+<div class="card"><b>What the outside tests changed in the app.</b> Phone videos filmed upright are stored sideways with a rotation flag. The first run read them with the wrong frame size, so the person was squashed and often not found. The pose step now reads the flag and turns the frame upright, and a test checks it. Before the fix, a person was found in 64.7% of phone-video frames, mean pose confidence was 0.48 and the exercise was recognised in 21.9% of clips. After the fix: {{ph_found}} of frames, confidence {{ph_conf}}, recognition {{ph_acc1}}. The phone-video results below are from the fixed version.</div>
+<h3>1. REHAB24-6: real correct and incorrect repetitions</h3>
+<p>REHAB24-6 (Černek et al., 2024, CC BY-NC 4.0) has six exercises filmed by two cameras at 90° to each other, with every repetition labelled correct or incorrect. I used {{n_reps}} repetitions from {{n_people}} people on the front camera and {{n_reps18}} from the side camera. Each repetition is compared with the three closest correct repetitions in a reference set, and the score should be higher for incorrect ones.</p>
+<p><b>Correct vs incorrect: whose correct repetitions are the reference?</b> (ROC AUC, 0.5 = guessing, 1 = perfect, same camera)</p>
+{{auc_chart}}
+<p>This is the clearest result of the outside tests. When the reference is the same person doing the exercise correctly, the model separates correct from incorrect repetitions well (AUC {{auc_own}}). When the reference is other people, it drops to {{auc_same}}: the differences between people are as large as the errors. In AIRS terms, the therapist should record the patient doing each exercise correctly once, rather than relying on a demonstration by someone else.</p>
+<table><thead><tr><th>Reference</th><th>Query camera</th><th class="num">Raw keypoints</th><th class="num">This model</th></tr></thead><tbody>{{auc_rows}}</tbody></table>
+<p>With the camera turned 90° (references from the front, query from the side), error detection falls to chance for both methods ({{auc_odiff}} even with the person's own reference). Body angles seen in 2D change with the viewing direction, so the home camera should stand where the reference was filmed, or the pose should be estimated in 3D. With other people as reference, a fixed rule that needs no incorrect examples (flag a repetition more than 1.5 times as far as a typical correct one) catches {{v_sens}} of errors and leaves {{v_spec}} of correct repetitions unflagged.</p>
+<p><b>Which exercise is it?</b> Each repetition is matched against all repetitions of the other people.</p>
+{{rec_chart}}
+<p>On the same camera raw keypoints are slightly better ({{rec_same_b}} vs {{rec_same}}). When the clip comes from the side camera, the body-geometry features keep {{rec_diff}} against {{rec_diff_b}} for raw keypoints, which is the point of the change: the exercise can still be found from a different viewpoint.</p>
+
+<h3>2. Phone videos of physiotherapy exercises</h3>
+<p>{{ph_clips}} phone clips of {{ph_ex}} physiotherapy exercises by {{ph_people}} people (EdgeVLM-Labs, Hugging Face). These are hand-held, everyday recordings: different rooms, framing and lighting. Each clip is matched against the clips of the other people only.</p>
+<p>The exercise is named correctly in <b>{{ph_acc}}</b> of clips (chance {{ph_chance}}).</p>
+<details><summary>Per exercise</summary><table><thead><tr><th>Exercise</th><th class="num">Recognised</th><th class="num">Pose confidence</th></tr></thead><tbody>{{ph_rows}}</tbody></table>
+<p class="muted">The dataset gives exercise codes (E1 to E13) without names.</p></details>
+
+<h2 id="confidence">How confident is the pose model?</h2>
+<p>Every keypoint comes with a confidence from 0 to 1. Points under 0.3 are dropped and filled in from neighbouring frames. This is the mean over all points and frames for each source.</p>
+{{conf_chart}}
+<h3>REHAB24-6 by exercise and camera</h3>
+{{ex_conf_chart}}
+<p>The person's angle to the camera matters most: mean confidence on the front camera is {{orient}}. Room lighting did not lower confidence in this set ({{lights_on}} with the lights on, {{lights_off}} with them off).</p>
+
+<h3>Yoga photos</h3>
+<p>Yoga is a hard case for pose models: inversions, folded limbs and one body part hiding another. I ran the same model on {{yoga_n}} photos covering {{yoga_poses}} yoga poses (Yoga-107, Hugging Face). A person was found in {{yoga_found}} of photos, mean confidence was {{yoga_conf}}, and all 17 points were usable in {{yoga_all17}}.</p>
+{{yoga_hard}}
+<details><summary>Confidence per body point on yoga photos</summary>{{kp_chart}}</details>
+<p>Wrists, ankles and face points drop first in folded and upside-down poses. For AIRS this means exercises lying down or bending forward deserve a second camera angle or a 3D pose model.</p>
+
+<h2 id="unknown">What happens with a movement it does not know?</h2>
+<p>The model always picks the nearest reference, so a clip of something else (a yoga class, a gym session) would still get a "verdict". To check this I compared how far outside clips are from the nearest AIRS reference with how far real AIRS clips are. 95% of real AIRS clips are within a distance of {{ood_thr}} (median {{ood_med}}), so anything further can be reported as "not one of the known exercises".</p>
+<table><thead><tr><th>10-second windows from</th><th class="num">Windows</th><th class="num">Median distance</th><th class="num">Would be accepted as an AIRS exercise</th></tr></thead><tbody>{{ood_rows}}</tbody></table>
+<p>The app now runs this check on uploaded clips and shows a warning when a clip is further than this from every AIRS reference. It is the first change I would make.</p>
+
+<h2 id="limits">Limits</h2>
+<ul>
+<li>The AIRS errors are acted by healthy people, so they are larger and cleaner than real patient mistakes. REHAB24-6 has the same issue.</li>
+<li>The halves test shares a recording between gallery and query (see the note above). The takes and outside-data tests are the fairer numbers.</li>
+<li>Pose is 2D from one camera. Errors along the camera's line of sight, and small balance shifts in static holds, are the main misses.</li>
+<li>The physio and workout videos have no correctness labels, so there they test recognition and pose quality, not error detection.</li>
+<li>AIRS itself analyses recordings after the session and gives feedback to the therapist. A live, on-screen version for patients is a possible next step but was not tested here.</li>
+</ul>
+
+<h2 id="run">Run it yourself</h2>
+<p>All code, the pose files for the 295 AIRS videos and the result files are on GitHub. It runs on a normal laptop CPU with Python 3.10 or newer.</p>
+<a class="btn" href="https://github.com/muhammad-talha04/airs-working-model">Code on GitHub</a><a class="btn" href="https://github.com/muhammad-talha04/airs-working-model/archive/refs/heads/main.zip">Download as ZIP</a>
+<pre>cd app
+python -m venv .venv
+.venv\Scripts\activate          (Windows)   or   source .venv/bin/activate
+pip install -r requirements.txt
+python test_app.py             # checks the pipeline
+python evaluate.py             # reproduces the AIRS results
+python download_videos.py      # optional: the public AIRS videos, about 1 GB
+python -m streamlit run streamlit_app.py</pre>
+<p class="muted">The outside-data tests are in <code>outside-tests/</code>. Result files: <a href="data/rehab24.json">REHAB24-6</a> · <a href="data/ood_physio_yoga.json">physio, workout and yoga</a> · <a href="data/airs_per_exercise.json">AIRS per exercise</a>.</p>
+
+<footer>
+<p>Data: AIRS videos (Baranyi et al., arXiv 2507.08624, public release); REHAB24-6 (Zenodo 13305826, CC BY-NC 4.0); physiotherapy phone videos (Hugging Face EdgeVLM-Labs/physio-exercise-videos); QEVD-FIT-COACH benchmark (Qualcomm, research licence); Yoga-107 (Hugging Face rotemvahava/yoga-poses-107). Only derived numbers are shown here; no outside video or photo is republished. Pose model: Ultralytics YOLO11n-pose (AGPL-3.0).</p>
+<p>Contact: Muhammad Talha · <a href="https://linkedin.com/in/muhammad-talha04">LinkedIn</a></p>
+</footer>
+</main>
+</body>
+</html>
