@@ -6,5 +6,6 @@ scikit-learn
 altair
 streamlit>=1.40
 opencv-python-headless
-# only needed to check your own uploaded videos (pulls in PyTorch, about 1 GB):
-ultralytics
+onnxruntime
+# optional: the PyTorch version of the pose model (about 1 GB). Without it the ONNX copy in models/ is used.
+# ultralytics

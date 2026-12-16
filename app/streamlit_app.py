@@ -125,7 +125,7 @@ if source == "Upload my own":
     try:
         qpose = pose_of_upload(upload.getvalue())
     except ImportError:
-        st.error("Checking your own videos needs the pose model: `pip install ultralytics`.")
+        st.error("Checking your own videos needs `onnxruntime` (pip install onnxruntime).")
         st.stop()
     qF, qvideo, qname, offset = from_pose(qpose), None, upload.name, 0
     gallery_poses = lib[ex]

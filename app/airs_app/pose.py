@@ -12,6 +12,41 @@ WIDTH = 480
 _MODEL = None
 
 
+_ONNX = Path(__file__).resolve().parent.parent / "models" / "yolo11n-pose.onnx"
+
+
+class _OnnxPose:
+    """The same YOLO11n-pose weights exported to ONNX: no PyTorch, about a third of the memory.
+    Mirrors Ultralytics predict: letterbox to a multiple of 32, conf 0.25, NMS IoU 0.7."""
+
+    def __init__(self, path):
+        import onnxruntime as ort
+        self.s = ort.InferenceSession(str(path), providers=["CPUExecutionProvider"])
+        self.name = self.s.get_inputs()[0].name
+
+    def __call__(self, frame):
+        import cv2
+        h, w = frame.shape[:2]
+        r = min(WIDTH / h, WIDTH / w)
+        nh, nw = round(h * r), round(w * r)
+        ph, pw = (32 - nh % 32) % 32, (32 - nw % 32) % 32
+        top, left = ph // 2, pw // 2
+        img = cv2.resize(frame, (nw, nh), interpolation=cv2.INTER_LINEAR) if (nh, nw) != (h, w) else frame
+        img = cv2.copyMakeBorder(img, top, ph - top, left, pw - left, cv2.BORDER_CONSTANT, value=(114, 114, 114))
+        x = np.ascontiguousarray(img[..., ::-1].transpose(2, 0, 1))[None].astype(np.float32) / 255
+        out = self.s.run(None, {self.name: x})[0][0].T          # (N, 56): box xywh, score, 17 x (x, y, conf)
+        out = out[out[:, 4] > 0.25]
+        if not len(out):
+            return None
+        xywh = out[:, :4].copy(); xywh[:, :2] -= xywh[:, 2:] / 2
+        keep = cv2.dnn.NMSBoxes(xywh.tolist(), out[:, 4].tolist(), 0.25, 0.7)
+        out = out[np.array(keep).reshape(-1)]
+        best = out[(out[:, 2] * out[:, 3]).argmax()]
+        k = best[5:].reshape(17, 3)
+        xy = (k[:, :2] - [left, top]) / r
+        return xy, k[:, 2]
+
+
 def _model(weights=None):
     global _MODEL
     if _MODEL is None:
@@ -55,8 +90,25 @@ def frames(path, fps=FPS, width=WIDTH):
     p.wait()
 
 
+def _extract_onnx(path):
+    m, kps, confs, size = _OnnxPose(_ONNX), [], [], None
+    for f in frames(path):
+        size = (f.shape[1], f.shape[0])
+        r = m(f)
+        kps.append(np.full((17, 2), np.nan) if r is None else r[0])
+        confs.append(np.zeros(17) if r is None else r[1])
+    return dict(kp=np.array(kps, np.float32), conf=np.array(confs, np.float32), size=np.array(size), fps=FPS)
+
+
 def extract(path, batch=16, weights=None):
-    """Returns dict(kp=(T,17,2) pixels, conf=(T,17), size=(W,H), fps). Missing person -> NaN."""
+    """Returns dict(kp=(T,17,2) pixels, conf=(T,17), size=(W,H), fps). Missing person -> NaN.
+    Uses PyTorch/Ultralytics when installed, otherwise the ONNX export of the same model."""
+    try:
+        import ultralytics  # noqa: F401
+    except ImportError:
+        if weights is None and _ONNX.exists():
+            return _extract_onnx(path)
+        raise
     m = _model(weights)
     kps, confs, buf, size = [], [], [], None
 
