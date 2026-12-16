@@ -2,7 +2,9 @@
 
 A working model that extends the AIRS home-rehabilitation study (Baranyi et al., arXiv 2507.08624). It finds exercise errors in video by comparing a patient's clip with the therapist's correct recording and the acted error recordings.
 
-**Project page with all results:** see the link in the repository description.
+**Try the app:** https://airs-exercise-checker.onrender.com (free hosting, the first load can take a minute)
+
+**Results and evaluation:** https://airs-working-model.vercel.app
 
 ## What is in this repository
 

@@ -2,7 +2,7 @@
 
 Run:  streamlit run streamlit_app.py
 """
-import hashlib, shutil, subprocess, tempfile
+import hashlib, json, shutil, subprocess, tempfile, urllib.request
 from pathlib import Path
 import numpy as np
 import pandas as pd
@@ -84,8 +84,22 @@ def frame_image(video, pose, i, offset=0):
     return img
 
 
+VIDEO_IDS = json.loads((Path(__file__).parent / "data" / "video_ids.json").read_text())
+
+
 def video_path(ex, var):
+    """Local copy of an AIRS video; fetches just this one file from the public release if it is missing."""
     p = VIDEOS / f"{stem(ex, var)}.mp4"
+    if not p.exists() and p.name in VIDEO_IDS:
+        try:
+            VIDEOS.mkdir(parents=True, exist_ok=True)
+            url = f"https://drive.usercontent.google.com/download?id={VIDEO_IDS[p.name]}&export=download&confirm=t"
+            part = p.with_suffix(".part")
+            with urllib.request.urlopen(url, timeout=30) as r, open(part, "wb") as f:
+                shutil.copyfileobj(r, f)
+            part.replace(p)
+        except Exception:
+            return None
     return p if p.exists() else None
 
 
@@ -110,9 +124,6 @@ with st.sidebar:
         seed = st.number_input("Camera seed", 0, 999, 7, disabled=not home)
         st.caption("The second half of the chosen video plays the patient. The library holds the first half "
                    "of the therapist's correct video and of every acted error video of this exercise.")
-    if not VIDEOS.exists() or not any(VIDEOS.glob("*.mp4")):
-        st.info("Videos not downloaded, so skeletons are drawn on a blank background. "
-                "Run `python download_videos.py` to see the real frames.", icon=":material/info:")
 
 st.title("AIRS exercise checker")
 st.caption("Pose from the video, joint angles instead of pixels, time alignment, then a verdict and an explanation.")
