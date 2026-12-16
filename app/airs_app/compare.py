@@ -31,8 +31,38 @@ def score(region_z):
     return float(np.percentile(region_z.max(1), 75))
 
 
+def _period(F, fps):
+    """Repetition period from the autocorrelation of the main motion component (None if no clear rhythm)."""
+    from scipy.ndimage import uniform_filter1d
+    Z = (F - F.mean(0)) / (F.std(0) + 1e-6)
+    _, _, vt = np.linalg.svd(Z, full_matrices=False)
+    s = uniform_filter1d(Z @ vt[0], 3, mode="nearest"); s = s - s.mean(); T = len(s)
+    ac = np.correlate(s, s, "full")[T - 1:] / np.arange(T, 0, -1); ac = ac / (ac[0] + 1e-9)
+    lo, hi = int(1.5 * fps), T // 2
+    peaks = [l for l in range(lo + 1, hi - 1) if ac[l] > ac[l - 1] and ac[l] >= ac[l + 1] and ac[l] > 0.5]
+    return peaks[0] / fps if peaks else None
+
+
 def reps(F, fps=5):
-    return segment(F, fps=fps, min_rep_s=1.5)
+    """Repetitions; if the splitter's repetitions are much longer than the clear rhythm of the movement,
+    it merged several, so split again more finely."""
+    out = segment(F, fps=fps, min_rep_s=1.5)
+    p = _period(F, fps) if len(F) >= 4 * fps else None
+    if p and np.median([b - a for a, b in out]) / fps > 1.6 * p:
+        from scipy.ndimage import uniform_filter1d
+        from scipy.signal import find_peaks
+        Z = (F - F.mean(0)) / (F.std(0) + 1e-6)
+        _, _, vt = np.linalg.svd(Z, full_matrices=False)
+        s = uniform_filter1d(Z @ vt[0], 3, mode="nearest")
+        best = []
+        for sig in (s, -s):                                  # cut at the valleys, one rhythm apart
+            v, _ = find_peaks(-sig, distance=max(2, int(0.7 * p * fps)), prominence=0.3 * s.std())
+            cuts = [0] + list(v) + [len(F)]
+            fine = [(a, b) for a, b in zip(cuts[:-1], cuts[1:]) if b - a >= 0.5 * p * fps]
+            if len(fine) > len(best): best = fine
+        if len(best) > len(out):
+            return best
+    return out
 
 
 _SWAP = [NAMES.index(n.replace("left", "#").replace("right", "left").replace("#", "right")) for n in NAMES]

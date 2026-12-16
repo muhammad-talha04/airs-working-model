@@ -315,7 +315,7 @@ function alignTo(ref, att, mirror){
   const a = anchor(ref), b = anchor(att); if(!a || !b) return null;
   const s = b.len/a.len;
   let r = ref.map(p => p[0]==null ? [null,null] : [b.hip[0] + (p[0]-a.hip[0])*s, b.hip[1] + (p[1]-a.hip[1])*s]);
-  if(mirror){ const sw = [0,2,1,4,3,6,5,8,7,10,9,12,11,14,13,16,15]; r = sw.map(k => r[k]); }
+  if(mirror) r = r.map(p => p[0]==null ? p : [2*b.hip[0] - p[0], p[1]]);   // other side: reflect the therapist around the patient's hip
   return r;
 }
 // thin skeleton; red = body part beyond threshold at this moment
@@ -516,6 +516,7 @@ function showYou(file, pose, j){
   const rep = document.getElementById('youReport'); rep.hidden = false;
   rep.innerHTML = `<h3>${any ? 'Your movement differs from the therapist\'s' : 'Close to the therapist\'s movement'}</h3>
     <p class="muted" style="margin:0">${j.name} · ${j.exercise}. ${j.reps.length} repetition${j.reps.length>1?'s':''} found${j.mirrored ? ', done with the other side, so compared mirrored' : ''}.</p>
+    ${j.other_exercise ? `<div class="error" style="display:block;margin:12px 0 0">This video looks more like <b>${j.other_exercise.name}</b> (${j.other_exercise.airs}) than ${j.name}. Check that you picked the right exercise; the red parts below assume you did.</div>` : ''}
     <div class="parts">${partsHtml(j.red_share)}</div>
     ${any ? `<ul class="diffs">${j.sentences.map(s => `<li><i></i><span>${s}</span></li>`).join('')}</ul>` : '<p>No body part strays further from the therapist than correct repetitions by other people usually do.</p>'}
     <p class="note">${j.calibrated ? 'The red threshold for this exercise was set on correct repetitions by people in REHAB24-6.' : 'This exercise has no outside calibration data, so a general red threshold is used.'} Red marks movement that differs from the therapist's; ask a physiotherapist before changing how you exercise.</p>`;

@@ -168,7 +168,11 @@ def compare_airs(body: CompareAirs):
     if mir:                                                   # explain() ran on the swapped clip: swap its body sides back
         flagged = {r.replace("left", "#").replace("right", "left").replace("#", "right") for r in flagged}
     items = [it for it in e["top"] if it["region"] in flagged][:3]
+    m = _match(d, 1)                                          # does the video look like the chosen exercise at all?
+    near = [x["airs"] for x in m["matches"]]
+    other = None if body.exercise in near else dict(airs=near[0], name=AREF["names"].get(near[0], near[0]))
     return dict(exercise=body.exercise, name=AREF["names"].get(body.exercise, body.exercise), threshold=round(thr, 2),
+                other_exercise=other, known=m["accepted"],
                 calibrated=body.exercise in AREF["thresholds"], regions=K.REGIONS,
                 region_z=[[round(float(v), 2) for v in row] for row in z], ref_for=ref_for.tolist(), reps=out_reps,
                 worst_rep=[int(a), int(b)], mirrored=bool(mir), sentences=[K.swap_words(M.describe(it)) if mir else M.describe(it) for it in items],
