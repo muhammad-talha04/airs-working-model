@@ -166,6 +166,7 @@ select{font:inherit;padding:10px 14px;border-radius:var(--r-sm);border:1.5px sol
 .progress span{display:inline-block;width:18px;height:18px;border:3px solid var(--line);border-top-color:var(--you);border-radius:50%;animation:spin 1s linear infinite;vertical-align:-4px;margin-right:10px}
 @keyframes spin{to{transform:rotate(360deg)}}
 #upResult{margin-top:30px;display:none}
+#ownStage ~ .controls,#ownTimeline,#ownTimeline + .timeline-cap{max-width:470px;margin-left:auto;margin-right:auto}
 
 footer{background:var(--ink-2);color:#C9D6E4;padding:46px 0;font-size:14px}
 footer .wrap{display:grid;grid-template-columns:1.2fr 1fr;gap:30px}
@@ -635,6 +636,7 @@ let upStage;
 function showUpload(file, D){
   const v = document.getElementById('upVideo'), st = document.getElementById('upStage');
   st.style.aspectRatio = `${D.size[0]} / ${D.size[1]}`; st.style.width = `min(100%, ${Math.round(620*D.size[0]/D.size[1])}px)`;
+  const tl = document.getElementById('upTimeline'); tl.style.maxWidth = st.style.width; tl.style.margin = '12px auto 0';
   document.getElementById('upResult').style.display = 'block';
   D.video = URL.createObjectURL(file); upStage.load(D);
   document.getElementById('upResult').scrollIntoView({behavior: reduceMotion ? 'auto' : 'smooth', block:'start'});
