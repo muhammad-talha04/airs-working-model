@@ -1,0 +1,258 @@
+{
+ "thresholds": {
+  "GKR_10": 9.550734575436628,
+  "GKR_13": 6.1772121165887075,
+  "GKR_23": 5.481731615284257
+ },
+ "generic_threshold": 6.1772121165887075,
+ "refs": {
+  "GKR_01": [
+   0,
+   59,
+   "GKR_01"
+  ],
+  "GKR_02": [
+   0,
+   52,
+   "GKR_02"
+  ],
+  "GKR_03": [
+   0,
+   79,
+   "GKR_03"
+  ],
+  "GKR_04": [
+   53,
+   177,
+   "GKR_04"
+  ],
+  "GKR_05": [
+   0,
+   92,
+   "GKR_05"
+  ],
+  "GKR_06": [
+   0,
+   51,
+   "GKR_06"
+  ],
+  "GKR_07": [
+   0,
+   32,
+   "GKR_07"
+  ],
+  "GKR_08": [
+   0,
+   39,
+   "GKR_08"
+  ],
+  "GKR_09": [
+   15,
+   41,
+   "GKR_09_1"
+  ],
+  "GKR_10": [
+   0,
+   32,
+   "GKR_10_1"
+  ],
+  "GKR_11": [
+   0,
+   48,
+   "GKR_11"
+  ],
+  "GKR_12": [
+   0,
+   34,
+   "GKR_12"
+  ],
+  "GKR_13": [
+   0,
+   27,
+   "GKR_13"
+  ],
+  "GKR_14": [
+   0,
+   95,
+   "GKR_14"
+  ],
+  "GKR_15": [
+   0,
+   49,
+   "GKR_15"
+  ],
+  "GKR_16": [
+   0,
+   24,
+   "GKR_16"
+  ],
+  "GKR_17": [
+   0,
+   27,
+   "GKR_17"
+  ],
+  "GKR_18": [
+   0,
+   26,
+   "GKR_18"
+  ],
+  "GKR_19": [
+   0,
+   18,
+   "GKR_19"
+  ],
+  "GKR_20": [
+   0,
+   55,
+   "GKR_20"
+  ],
+  "GKR_21": [
+   0,
+   26,
+   "GKR_21"
+  ],
+  "GKR_22": [
+   0,
+   31,
+   "GKR_22"
+  ],
+  "GKR_23": [
+   0,
+   39,
+   "GKR_23_1"
+  ],
+  "GKR_24": [
+   0,
+   94,
+   "GKR_24"
+  ],
+  "GKR_25": [
+   0,
+   41,
+   "GKR_25"
+  ],
+  "TKR_03": [
+   44,
+   124,
+   "TKR_03"
+  ],
+  "TKR_06": [
+   0,
+   52,
+   "TKR_06"
+  ],
+  "TKR_07": [
+   0,
+   79,
+   "TKR_07"
+  ],
+  "TKR_08": [
+   0,
+   27,
+   "TKR_08"
+  ],
+  "TKR_09": [
+   0,
+   50,
+   "TKR_09"
+  ],
+  "TKR_10": [
+   0,
+   58,
+   "TKR_10"
+  ],
+  "TKR_12": [
+   0,
+   40,
+   "TKR_12"
+  ],
+  "TKR_13": [
+   0,
+   33,
+   "TKR_13"
+  ],
+  "TKR_14": [
+   0,
+   31,
+   "TKR_14"
+  ],
+  "TKR_15": [
+   27,
+   75,
+   "TKR_15"
+  ],
+  "TKR_16": [
+   0,
+   22,
+   "TKR_16"
+  ],
+  "TKR_17": [
+   22,
+   70,
+   "TKR_17"
+  ],
+  "TKR_18": [
+   23,
+   60,
+   "TKR_18"
+  ],
+  "TKR_20": [
+   0,
+   27,
+   "TKR_20"
+  ],
+  "TKR_21": [
+   0,
+   48,
+   "TKR_21"
+  ],
+  "TKR_23": [
+   0,
+   24,
+   "TKR_23"
+  ]
+ },
+ "names": {
+  "GKR_01": "Seated heel slide",
+  "GKR_02": "Lying knee press on a ball",
+  "GKR_03": "Straight leg raise, lying",
+  "GKR_04": "Lying heel slide with a ball",
+  "GKR_05": "Bridge",
+  "GKR_06": "Bridge with one leg crossed",
+  "GKR_07": "Bridge, feet on the floor",
+  "GKR_08": "Bridge with leg lift",
+  "GKR_09": "Standing knee squeeze with a ball",
+  "GKR_10": "Squat, arms crossed",
+  "GKR_11": "Wall squat with a ball",
+  "GKR_12": "Wide squat",
+  "GKR_13": "Lunge",
+  "GKR_14": "Standing band exercise",
+  "GKR_15": "Mini squat with a knee band",
+  "GKR_16": "Walking lunge",
+  "GKR_17": "Lunge to knee lift",
+  "GKR_18": "Split squat",
+  "GKR_19": "Step-up on a box",
+  "GKR_20": "Skater squat",
+  "GKR_21": "Step-down from a box",
+  "GKR_22": "Side step-up",
+  "GKR_23": "Single-leg balance with leg reach",
+  "GKR_24": "Squat with a medicine ball",
+  "GKR_25": "Split stance with a band",
+  "TKR_03": "Lying knee bend",
+  "TKR_06": "Seated knee extension",
+  "TKR_07": "Straight leg raise, lying",
+  "TKR_08": "Side-lying leg raise",
+  "TKR_09": "Prone knee bend",
+  "TKR_10": "Bridge",
+  "TKR_12": "Standing at the wall bars",
+  "TKR_13": "Standing knee bend at the wall bars",
+  "TKR_14": "Mini squat with a ball",
+  "TKR_15": "Sit to stand",
+  "TKR_16": "Single-leg bridge",
+  "TKR_17": "Lying leg lift",
+  "TKR_18": "Mini squat, ball between knees",
+  "TKR_20": "Reverse lunge, hands on hips",
+  "TKR_21": "Standing hamstring curl",
+  "TKR_23": "Step-up"
+ }
+}

@@ -2,7 +2,10 @@
 
 A working model that extends the AIRS home-rehabilitation study (Baranyi et al., arXiv 2507.08624). It finds exercise errors in video by comparing a patient's clip with the therapist's correct recording and the acted error recordings.
 
-**Try it:** https://airs-working-model.vercel.app (examples on people the model never saw, and upload your own video)
+**Try it:** https://airs-working-model.vercel.app
+
+- *Check your own video:* pick any of the 41 AIRS exercises, upload yourself doing it, and see in red the body parts that move differently from the therapist's correct repetition.
+- *Online videos:* REHAB24-6 clips (other people, labelled correct or incorrect) compared with the matching AIRS exercise in the same way.
 
 **Results and evaluation:** https://airs-working-model.vercel.app/results/
 
@@ -12,7 +15,7 @@ A working model that extends the AIRS home-rehabilitation study (Baranyi et al.,
 |---|---|
 | `app/` | The working model: YOLO11n-pose, 21 body-relative features, DTW matching and a Streamlit app. Includes the pose files for all 295 public AIRS videos, so the evaluation runs without downloading video. |
 | `geometry-study/` | The earlier study on the UI-PRMD dataset: an improved vision-language-model prompt and a joint-angle error checker compared with the RMSE baseline. |
-| `site/`, `showcase-src/` | The showcase page and the script that builds its examples from REHAB24-6. Uploads go to `app/api.py`, hosted on Render. |
+| `site/`, `showcase-src/` | The showcase page and `build_airs.py`, which cuts one correct repetition per AIRS exercise and builds the online-video pairs. Pose runs in the browser; `app/api.py` (on Render) does the alignment. |
 | `outside-tests/` | Tests of the same pipeline, unchanged, on outside data: REHAB24-6 (labelled correct and incorrect repetitions, two cameras), phone videos of physiotherapy exercises, home workout sessions (QEVD), and 1,070 yoga photos. Scripts and result files. |
 
 ## Quick start

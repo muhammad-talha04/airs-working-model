@@ -8,7 +8,7 @@ import numpy as np
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from pydantic import BaseModel
 from fastapi.middleware.cors import CORSMiddleware
-from airs_app import model as M, pose
+from airs_app import model as M, pose, compare as K
 from airs_app.features import clean, features
 
 ROOT = Path(__file__).parent
@@ -123,6 +123,56 @@ def compare_pose(body: ComparePoses):
 @app.post("/api/match_pose")
 def match_pose(body: MatchPose):
     return _match(_from_browser(body.clip), 1)
+
+
+AREF = json.loads((ROOT / "models" / "airs_reference.json").read_text())
+_ref_cache = {}
+def airs_reference(ex):
+    if ex not in AREF["refs"]:
+        raise HTTPException(404, f"{ex} is not one of the AIRS exercises.")
+    if ex not in _ref_cache:
+        a, b, src = AREF["refs"][ex]
+        d = dict(np.load(ROOT / "data" / "poses" / f"{src}.npz"))
+        _ref_cache[ex] = M.from_pose(d)[::2][a:b]
+    return _ref_cache[ex]
+
+
+class CompareAirs(BaseModel):
+    exercise: str
+    attempt: Skeleton
+
+
+@app.post("/api/compare_airs")
+def compare_airs(body: CompareAirs):
+    """Your video against the AIRS therapist's correct repetition of the chosen exercise.
+    Each of your repetitions is aligned to it; body parts beyond the red threshold differ more than
+    correct repetitions by other people usually do (calibrated on REHAB24-6 for squat, lunge and leg reach)."""
+    R = airs_reference(body.exercise)
+    d = _from_browser(body.attempt)
+    Q = features(clean(d["kp"], d["conf"]))
+    T = len(Q); z = np.zeros((T, len(K.REGIONS))); ref_for = np.zeros(T, int); out_reps = []
+    worst = None
+    for a, b in K.reps(Q):
+        if b - a < 4: continue
+        rf, zz, mir = K.best_side(R, Q[a:b])
+        z[a:b] = zz; ref_for[a:b] = rf
+        s = K.score(zz); out_reps.append(dict(start=int(a), end=int(b), score=round(s, 2), mirrored=mir))
+        if worst is None or s > worst[0]: worst = (s, a, b, mir)
+    if worst is None:
+        raise HTTPException(422, "The video is too short. Film at least one whole repetition.")
+    _, a, b, mir = worst
+    thr = AREF["thresholds"].get(body.exercise, AREF["generic_threshold"])
+    red = z > thr
+    e = M.explain(R, Q[a:b][:, K._SWAP] if mir else Q[a:b], K.W, K.NOISE, k=8)
+    flagged = {K.REGIONS[i] for i in range(len(K.REGIONS)) if red[:, i].mean() > 0.05}
+    if mir:                                                   # explain() ran on the swapped clip: swap its body sides back
+        flagged = {r.replace("left", "#").replace("right", "left").replace("#", "right") for r in flagged}
+    items = [it for it in e["top"] if it["region"] in flagged][:3]
+    return dict(exercise=body.exercise, name=AREF["names"].get(body.exercise, body.exercise), threshold=round(thr, 2),
+                calibrated=body.exercise in AREF["thresholds"], regions=K.REGIONS,
+                region_z=[[round(float(v), 2) for v in row] for row in z], ref_for=ref_for.tolist(), reps=out_reps,
+                worst_rep=[int(a), int(b)], mirrored=bool(mir), sentences=[K.swap_words(M.describe(it)) if mir else M.describe(it) for it in items],
+                red_share={r: round(float(red[:, i].mean()), 2) for i, r in enumerate(K.REGIONS)})
 
 
 @app.get("/api/health")

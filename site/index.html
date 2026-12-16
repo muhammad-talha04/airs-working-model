@@ -3,190 +3,162 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Movement check: where a repetition goes wrong</title>
-<meta name="description" content="A pose model, body angles and time alignment compare an exercise repetition with a correct one and point to the body part that differs. Extends the AIRS home-rehabilitation study.">
+<title>Movement check against the AIRS exercises</title>
+<meta name="description" content="Compare your own exercise video, or an online exercise video, with the therapist's correct repetition from the AIRS home-rehabilitation dataset. Body parts that move differently are drawn in red.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 :root{
   --ink:#1B2733; --ink-2:#2A3A4B; --paper:#EEF2F6; --panel:#FFFFFF; --line:#D5DDE6; --muted:#5B6B7C;
-  --ref:#3D7BFF; --you:#FF5C8A; --ok:#12A67A; --warn:#E58A00; --glow:#FFD84D;
+  --ref:#3D8BFF; --you:#FF5C8A; --red:#FF2D55; --ok:#12A67A; --warn:#E58A00; --glow:#FFD84D;
   --r-lg:22px; --r-md:14px; --r-sm:9px;
   --display:"Bricolage Grotesque", "Trebuchet MS", sans-serif; --body:"Figtree", system-ui, sans-serif;
 }
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
 body{margin:0;background:var(--paper);color:var(--ink);font:400 17px/1.6 var(--body);-webkit-font-smoothing:antialiased}
-a{color:var(--ref)}
+a{color:#2563D9}
 :focus-visible{outline:3px solid var(--glow);outline-offset:2px;border-radius:6px}
 h1,h2,h3{font-family:var(--display);line-height:1.08;margin:0}
 h2{font-size:clamp(30px,4vw,44px);font-weight:700;letter-spacing:-.02em}
-h3{font-size:21px;font-weight:700}
+h3{font-size:20px;font-weight:700}
 p{margin:0 0 14px}
-.wrap{max-width:1180px;margin:0 auto;padding:0 24px}
+.wrap{max-width:1200px;margin:0 auto;padding:0 24px}
 .muted{color:var(--muted)}
 button{font:inherit;cursor:pointer}
 
-/* top bar */
 .bar{position:absolute;top:0;left:0;right:0;z-index:5}
 .bar .wrap{display:flex;align-items:center;gap:22px;height:66px}
 .brand{font-family:var(--display);font-weight:800;font-size:20px;color:#fff;text-decoration:none;display:flex;align-items:center;gap:10px}
-.brand i{width:12px;height:12px;border-radius:50%;background:var(--you);box-shadow:16px 0 0 var(--ref)}
+.brand i{width:12px;height:12px;border-radius:50%;background:var(--red);box-shadow:16px 0 0 var(--ref)}
 .brand span{margin-left:16px}
 .bar nav{margin-left:auto;display:flex;gap:20px}
 .bar nav a{color:#C9D6E4;text-decoration:none;font-size:15px}
 .bar nav a:hover{color:#fff}
 
-/* hero: the stage */
-.hero{background:var(--ink);color:#fff;position:relative;overflow:hidden;padding:110px 0 70px}
+.hero{background:var(--ink);color:#fff;position:relative;overflow:hidden;padding:108px 0 64px}
 .hero::before{content:"";position:absolute;inset:0;background:
   linear-gradient(rgba(255,255,255,.045) 1px,transparent 1px) 0 0/44px 44px,
   linear-gradient(90deg,rgba(255,255,255,.045) 1px,transparent 1px) 0 0/44px 44px;
   mask-image:radial-gradient(ellipse 80% 70% at 70% 55%,#000 30%,transparent 80%)}
 .hero .wrap{position:relative;display:grid;grid-template-columns:1.05fr 1fr;gap:40px;align-items:center}
-.hero h1{font-size:clamp(42px,6.4vw,84px);font-weight:800;letter-spacing:-.035em;line-height:.98}
-.hero .lede{font-size:19px;color:#C9D6E4;max-width:30em;margin:22px 0 30px}
+.hero h1{font-size:clamp(40px,6vw,78px);font-weight:800;letter-spacing:-.035em;line-height:.98}
+.hero .lede{font-size:19px;color:#C9D6E4;max-width:31em;margin:22px 0 30px}
 .cta{display:flex;flex-wrap:wrap;gap:12px}
 .btn{display:inline-flex;align-items:center;gap:9px;border:0;border-radius:999px;padding:13px 22px;font-weight:600;font-size:16px;text-decoration:none;transition:transform .15s ease, background .15s ease}
 .btn:active{transform:scale(.97)}
-.btn-you{background:var(--you);color:#fff}
-.btn-you:hover{background:#ff3f75}
+.btn-red{background:var(--red);color:#fff}
+.btn-red:hover{background:#ff1544}
 .btn-ghost{background:transparent;color:#fff;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.35)}
 .btn-ghost:hover{box-shadow:inset 0 0 0 1.5px #fff}
-.legend{display:flex;gap:20px;margin-top:34px;font-size:14px;color:#C9D6E4;flex-wrap:wrap}
-.legend b{display:inline-block;width:22px;height:4px;border-radius:2px;vertical-align:middle;margin-right:8px}
-.duet{position:relative;aspect-ratio:1/1;max-width:520px;justify-self:end;width:100%}
-.duet canvas{width:100%;height:100%;display:block}
-.duet .tag{position:absolute;left:50%;bottom:4%;transform:translateX(-50%);background:rgba(255,255,255,.08);backdrop-filter:blur(6px);border-radius:999px;padding:8px 16px;font-size:14px;white-space:nowrap;color:#E6EEF6}
-.duet .tag em{font-style:normal;color:var(--glow);font-weight:600}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.legend{display:flex;gap:20px;margin-top:30px;font-size:14px;color:#C9D6E4;flex-wrap:wrap}
+.legend b{display:inline-block;width:22px;height:2px;vertical-align:middle;margin-right:8px}
+.hero-pair{display:grid;grid-template-columns:1fr 1fr;gap:12px;justify-self:end;width:100%;max-width:560px}
+.hero-pair figure{margin:0}
+.hero-pair figcaption{font-size:13px;color:#C9D6E4;margin-top:8px}
 
-/* sections */
-section{padding:84px 0}
-.intro{display:grid;grid-template-columns:1fr 1fr;gap:48px;align-items:end;margin-bottom:34px}
+section{padding:80px 0}
+.intro{display:grid;grid-template-columns:1fr 1fr;gap:48px;align-items:end;margin-bottom:28px}
 .intro p{font-size:18px;margin:0}
-.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;margin-top:8px}
-.step{background:var(--panel);border-radius:var(--r-md);padding:20px 20px 18px;border:1px solid var(--line)}
-.step .n{font-family:var(--display);font-weight:800;font-size:15px;color:var(--ref);margin-bottom:8px}
-.step h3{font-size:18px;margin-bottom:6px}
-.step p{font-size:15px;margin:0;color:var(--muted)}
 
-/* tabs */
-.tabs{display:inline-flex;background:#DCE4EC;border-radius:999px;padding:5px;margin:4px 0 26px}
-.tabs button{border:0;background:transparent;padding:10px 20px;border-radius:999px;font-weight:600;color:var(--ink-2)}
-.tabs button[aria-selected="true"]{background:var(--ink);color:#fff}
-.mode-note{max-width:62em;margin:-8px 0 22px;color:var(--muted)}
+/* stage: video + thin skeleton overlay */
+.stage{position:relative;background:#0F1720;border-radius:var(--r-lg);overflow:hidden;margin:0 auto;width:100%}
+.stage video,.stage canvas{position:absolute;inset:0;width:100%;height:100%}
+.stage video{object-fit:cover}
+.stage .badge{position:absolute;left:12px;top:12px;background:rgba(15,23,32,.72);backdrop-filter:blur(6px);color:#fff;border-radius:999px;padding:5px 12px;font-size:13px;display:flex;gap:12px;flex-wrap:wrap;max-width:calc(100% - 24px)}
+.stage .badge b{display:inline-block;width:14px;height:2px;vertical-align:middle;margin-right:6px}
+.stage .who{position:absolute;left:12px;bottom:10px;color:#fff;font-size:13px;background:rgba(15,23,32,.72);padding:4px 10px;border-radius:999px}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}
+.duo > div{min-width:0}
+.col-h{font-weight:600;font-size:15px;margin:0 0 8px;line-height:1.35}
+.col-h span{display:block;color:var(--muted);font-weight:500;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;color:#8EA0B3;font-size:15px;padding:24px}
 
-.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:20px}
+/* exercise picker */
+.picker{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:10px;max-height:410px;overflow:auto;padding:4px;margin:-4px}
+.ex{border:1.5px solid var(--line);background:var(--panel);border-radius:var(--r-md);padding:6px;text-align:left;color:var(--ink);display:flex;flex-direction:column;gap:6px}
+.ex img{width:100%;height:84px;object-fit:cover;border-radius:9px;background:#dfe6ee}
+.ex b{font-size:13px;line-height:1.25;font-weight:600}
+.ex small{font-size:12px;color:var(--muted)}
+.ex[aria-pressed="true"]{border-color:var(--ink);box-shadow:0 0 0 3px rgba(27,39,51,.14)}
+.filter{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap}
 .chip{border:1.5px solid var(--line);background:var(--panel);border-radius:999px;padding:7px 15px;font-weight:500;font-size:15px;color:var(--ink)}
 .chip[aria-pressed="true"]{border-color:var(--ink);background:var(--ink);color:#fff}
+.chip small{opacity:.7;margin-left:6px}
 
-.lab{display:grid;grid-template-columns:230px minmax(0,1fr) 330px;gap:22px;align-items:start}
-.reps{display:flex;flex-direction:column;gap:10px}
-.rep{display:flex;align-items:center;gap:12px;text-align:left;border:1.5px solid var(--line);background:var(--panel);border-radius:var(--r-md);padding:12px 14px;color:var(--ink)}
-.rep[aria-pressed="true"]{border-color:var(--ink);box-shadow:0 0 0 3px rgba(27,39,51,.12)}
-.rep .dot{width:12px;height:12px;border-radius:50%;flex:none}
-.rep small{display:block;color:var(--muted);font-size:13px}
-.dot.correct{background:var(--ok)} .dot.incorrect{background:var(--warn)}
-
-.stage{position:relative;background:var(--ink);border-radius:var(--r-lg);overflow:hidden;aspect-ratio:3/4;margin:0 auto;width:100%;max-width:470px}
-.stage video,.stage canvas{position:absolute;inset:0;width:100%;height:100%}
-.stage video{object-fit:cover;opacity:.92;transition:opacity .3s}
-.stage.skeleton-only video{opacity:0}
-.stage .badge{position:absolute;left:14px;top:14px;background:rgba(27,39,51,.72);backdrop-filter:blur(6px);color:#fff;border-radius:999px;padding:6px 12px;font-size:13px;display:flex;gap:12px}
-.stage .badge b{display:inline-block;width:14px;height:3px;border-radius:2px;vertical-align:middle;margin-right:6px}
-.pip{position:absolute;right:12px;top:12px;width:26%;aspect-ratio:3/4;border-radius:10px;overflow:hidden;border:2px solid var(--ref);background:#000}
-.pip video{width:100%;height:100%;object-fit:cover;position:static;opacity:1}
-.pip span{position:absolute;left:0;right:0;bottom:0;font-size:11px;color:#fff;background:rgba(61,123,255,.85);text-align:center;padding:2px}
-
-.controls{display:flex;align-items:center;gap:10px;margin:12px 0 6px;flex-wrap:wrap}
-.icon-btn{border:1.5px solid var(--line);background:var(--panel);border-radius:999px;padding:7px 14px;font-weight:600;font-size:14px;color:var(--ink)}
-.icon-btn[aria-pressed="true"]{background:var(--ink);color:#fff;border-color:var(--ink)}
-.timeline{position:relative;height:64px;background:var(--panel);border:1px solid var(--line);border-radius:var(--r-sm);cursor:pointer;overflow:hidden}
-.timeline svg{position:absolute;inset:0;width:100%;height:100%}
-.timeline .head{position:absolute;top:0;bottom:0;width:2px;background:var(--ink);pointer-events:none}
-.timeline-cap{display:flex;justify-content:space-between;font-size:13px;color:var(--muted);margin-top:4px}
-
-.verdict{background:var(--panel);border:1px solid var(--line);border-radius:var(--r-lg);padding:24px}
-.v-word{font-family:var(--display);font-weight:800;font-size:46px;letter-spacing:-.03em;line-height:1}
-.v-word.correct{color:var(--ok)} .v-word.incorrect{color:var(--warn)}
-.v-sub{margin:8px 0 18px;font-size:15px;color:var(--muted)}
-.truth{display:inline-flex;align-items:center;gap:8px;border-radius:999px;padding:5px 12px;font-size:14px;font-weight:600;margin-bottom:18px}
-.truth.hit{background:#DDF4EC;color:#0B6E51} .truth.miss{background:#FFF0D6;color:#8A5300}
-.meter{margin:4px 0 20px}
-.meter .track{position:relative;height:10px;border-radius:5px;background:linear-gradient(90deg,#CFEFE3 0%,#CFEFE3 50%,#FFE6BF 50%,#FFE6BF 100%)}
-.meter .thr{position:absolute;top:-6px;bottom:-6px;left:50%;width:2px;background:var(--ink)}
-.meter .val{position:absolute;top:50%;width:18px;height:18px;border-radius:50%;transform:translate(-50%,-50%);background:var(--ink);border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.25);transition:left .6s cubic-bezier(.2,.8,.2,1)}
-.meter .labels{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-top:8px}
-.diffs{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:10px}
-.diffs li{display:flex;gap:10px;font-size:15px;line-height:1.45}
-.diffs li i{flex:none;width:10px;height:10px;border-radius:50%;background:var(--glow);margin-top:6px;box-shadow:0 0 0 3px rgba(255,216,77,.35)}
-.panel-h{font-weight:600;font-size:15px;margin:0 0 10px}
-
-/* against AIRS */
-.airs{display:grid;grid-template-columns:minmax(0,420px) minmax(0,1fr);gap:26px;align-items:start}
-.matches{display:flex;flex-direction:column;gap:12px;margin:6px 0 18px}
-.match{display:grid;grid-template-columns:78px 1fr 52px;gap:12px;align-items:center;font-size:15px}
-.match .b{position:relative;height:12px;border-radius:6px;background:#E5EBF1;overflow:hidden}
-.match .b span{position:absolute;left:0;top:0;bottom:0;border-radius:6px;background:var(--ref);transition:width .6s cubic-bezier(.2,.8,.2,1)}
-.match .b .t{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink)}
-.known{display:inline-flex;align-items:center;gap:8px;border-radius:999px;padding:7px 14px;font-weight:600;font-size:15px}
-.known.yes{background:#DDF4EC;color:#0B6E51} .known.no{background:#FFE4EC;color:#A3123F}
-.airs-twins{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:6px}
-.airs-twins figure{margin:0;background:var(--ink);border-radius:var(--r-md);aspect-ratio:1/1;position:relative;overflow:hidden}
-.airs-twins figcaption{position:absolute;left:10px;bottom:8px;font-size:13px;color:#E6EEF6}
-.airs-twins canvas{width:100%;height:100%;display:block}
-
-/* numbers */
-.numbers{background:var(--ink);color:#fff}
-.numbers .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:30px;margin-top:34px}
-.numbers .fig{border-top:2px solid rgba(255,255,255,.15);padding-top:18px}
-.numbers .fig strong{display:block;font-family:var(--display);font-weight:800;font-size:54px;letter-spacing:-.03em;line-height:1}
-.numbers .fig strong.c1{color:var(--you)} .numbers .fig strong.c2{color:#8FB2FF} .numbers .fig strong.c3{color:var(--glow)}
-.numbers .fig p{color:#C9D6E4;font-size:15px;margin:10px 0 0}
-.numbers .more{margin-top:34px}
-.numbers a{color:#fff}
-
-/* upload */
-.up-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:18px 0}
-.drop{position:relative;border:2px dashed #AEBBC9;border-radius:var(--r-lg);background:var(--panel);min-height:170px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px;transition:border-color .15s, background .15s}
+.workbench{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:28px;align-items:start;margin-top:26px}
+.drop{position:relative;border:2px dashed #AEBBC9;border-radius:var(--r-lg);background:var(--panel);min-height:150px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:18px;transition:border-color .15s, background .15s}
 .drop.over{border-color:var(--ref);background:#F0F5FF}
 .drop.filled{border-style:solid;border-color:var(--ok)}
 .drop input{position:absolute;inset:0;opacity:0;cursor:pointer}
 .drop strong{font-family:var(--display);font-size:20px}
 .drop .hint{font-size:14px;color:var(--muted);margin-top:6px}
-.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
-select{font:inherit;padding:10px 14px;border-radius:var(--r-sm);border:1.5px solid var(--line);background:var(--panel)}
+.tips{font-size:14px;color:var(--muted);margin:12px 0 16px;padding-left:18px}
+.tips li{margin:3px 0}
 .server{display:inline-flex;align-items:center;gap:8px;font-size:14px;color:var(--muted)}
 .server i{width:9px;height:9px;border-radius:50%;background:#AEBBC9}
 .server.ready i{background:var(--ok)} .server.waking i{background:var(--warn);animation:pulse 1.2s infinite}
 @keyframes pulse{50%{opacity:.3}}
 .error{background:#FFE4EC;color:#7D0D30;border-radius:var(--r-sm);padding:12px 16px;margin-top:14px;display:none}
-.progress{display:none;margin-top:16px;font-weight:600}
-.progress span{display:inline-block;width:18px;height:18px;border:3px solid var(--line);border-top-color:var(--you);border-radius:50%;animation:spin 1s linear infinite;vertical-align:-4px;margin-right:10px}
+.progress{display:none;margin-top:14px;font-weight:600}
+.progress span{display:inline-block;width:18px;height:18px;border:3px solid var(--line);border-top-color:var(--red);border-radius:50%;animation:spin 1s linear infinite;vertical-align:-4px;margin-right:10px}
 @keyframes spin{to{transform:rotate(360deg)}}
-#upResult{margin-top:30px;display:none}
-#ownStage ~ .controls,#ownTimeline,#ownTimeline + .timeline-cap{max-width:470px;margin-left:auto;margin-right:auto}
+
+/* body-part track */
+.track{background:var(--panel);border:1px solid var(--line);border-radius:var(--r-sm);padding:8px 10px;margin-top:12px;cursor:pointer;position:relative}
+.track .row{display:grid;grid-template-columns:72px 1fr;align-items:center;gap:8px;height:16px;font-size:12px;color:var(--muted)}
+.track .row svg{width:100%;height:10px;display:block}
+.track .head{position:absolute;top:6px;bottom:6px;width:2px;background:var(--ink);pointer-events:none}
+.track-cap{font-size:13px;color:var(--muted);margin-top:4px}
+
+.report{background:var(--panel);border:1px solid var(--line);border-radius:var(--r-lg);padding:22px}
+.report h3{margin-bottom:6px}
+.parts{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 16px}
+.part{border-radius:999px;padding:5px 12px;font-size:14px;font-weight:600;background:#EEF2F6;color:var(--muted)}
+.part.red{background:#FFE1E7;color:#B0102F}
+.diffs{list-style:none;padding:0;margin:0 0 14px;display:flex;flex-direction:column;gap:10px}
+.diffs li{display:flex;gap:10px;font-size:15px;line-height:1.45}
+.diffs li i{flex:none;width:14px;height:2px;background:var(--red);margin-top:11px}
+.label{display:inline-flex;gap:8px;align-items:center;border-radius:999px;padding:5px 12px;font-size:14px;font-weight:600;margin-bottom:10px}
+.label.correct{background:#DDF4EC;color:#0B6E51} .label.incorrect{background:#FFF0D6;color:#8A5300}
+.note{font-size:14px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px;margin-top:12px}
+.controls{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.icon-btn{border:1.5px solid var(--line);background:var(--panel);border-radius:999px;padding:6px 13px;font-weight:600;font-size:14px;color:var(--ink)}
+.icon-btn[aria-pressed="true"]{background:var(--ink);color:#fff;border-color:var(--ink)}
+
+.reps{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 18px}
+.rep{display:flex;align-items:center;gap:8px;border:1.5px solid var(--line);background:var(--panel);border-radius:999px;padding:7px 14px;color:var(--ink);font-size:15px}
+.rep[aria-pressed="true"]{border-color:var(--ink);box-shadow:0 0 0 3px rgba(27,39,51,.12)}
+.rep .dot{width:10px;height:10px;border-radius:50%}
+.dot.correct{background:var(--ok)} .dot.incorrect{background:var(--warn)}
+.rel{font-size:12px;font-weight:600;border-radius:999px;padding:2px 8px;margin-left:6px;background:#E5EBF1;color:var(--ink-2)}
+
+.numbers{background:var(--ink);color:#fff}
+.numbers .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:30px;margin-top:30px}
+.numbers .fig{border-top:2px solid rgba(255,255,255,.15);padding-top:18px}
+.numbers .fig strong{display:block;font-family:var(--display);font-weight:800;font-size:50px;letter-spacing:-.03em;line-height:1}
+.numbers .fig strong.c1{color:#FF8FA6} .numbers .fig strong.c2{color:#8FB2FF} .numbers .fig strong.c3{color:var(--glow)}
+.numbers .fig p{color:#C9D6E4;font-size:15px;margin:10px 0 0}
+.numbers a{color:#fff}
 
 footer{background:var(--ink-2);color:#C9D6E4;padding:46px 0;font-size:14px}
 footer .wrap{display:grid;grid-template-columns:1.2fr 1fr;gap:30px}
 footer a{color:#fff}
 footer h3{color:#fff;font-size:18px;margin-bottom:10px}
 
-@media (max-width:1020px){
-  .lab{grid-template-columns:1fr}
-  .reps{flex-direction:row;overflow-x:auto;padding-bottom:4px}
-  .rep{min-width:190px}
-  .airs{grid-template-columns:1fr}
+@media (max-width:980px){
+  .workbench{grid-template-columns:1fr}
 }
 @media (max-width:760px){
   .hero{padding-top:90px}
   .hero .wrap,.intro,footer .wrap{grid-template-columns:1fr}
-  .duet{justify-self:center;max-width:360px}
-  .steps{grid-template-columns:1fr 1fr}
-  .numbers .grid,.up-grid{grid-template-columns:1fr}
+  .hero-pair{justify-self:center}
+  .numbers .grid{grid-template-columns:1fr}
   .bar nav{display:none}
-  section{padding:60px 0}
+  section{padding:58px 0}
+  .duo{gap:10px}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
 </style>
@@ -195,106 +167,102 @@ footer h3{color:#fff;font-size:18px;margin-bottom:10px}
 
 <div class="bar"><div class="wrap">
   <a class="brand" href="#top"><i></i><span>Movement check</span></a>
-  <nav><a href="#examples">Examples</a><a href="#check">Check your video</a><a href="results/">Results</a><a href="https://github.com/muhammad-talha04/airs-working-model">Code</a></nav>
+  <nav><a href="#yours">Check your video</a><a href="#online">Online videos</a><a href="results/">Results</a><a href="https://github.com/muhammad-talha04/airs-working-model">Code</a></nav>
 </div></div>
 
 <header class="hero" id="top">
   <div class="wrap">
     <div>
-      <h1>See where a repetition goes wrong.</h1>
-      <p class="lede">The model finds the body in a video, turns it into joint angles, lines the movement up in time with a correct repetition, and points to the body part that differs. It extends the AIRS home-rehabilitation study and is tested here on people it has never seen.</p>
+      <h1>Your movement against the therapist's, part by part.</h1>
+      <p class="lede">Pick an exercise from the AIRS home-rehabilitation dataset and upload yourself doing it. The model finds both skeletons, lines the two movements up in time, and draws in red the body parts that move differently from the therapist's correct repetition.</p>
       <div class="cta">
-        <a class="btn btn-you" href="#examples">Try the examples</a>
-        <a class="btn btn-ghost" href="#check">Check your own video</a>
+        <a class="btn btn-red" href="#yours">Check your video</a>
+        <a class="btn btn-ghost" href="#online">See online videos checked</a>
       </div>
-      <div class="legend"><span><b style="background:var(--ref)"></b>Correct repetition</span><span><b style="background:var(--you)"></b>Repetition being checked</span><span><b style="background:var(--glow);height:8px;width:8px;border-radius:50%"></b>Where they differ</span></div>
+      <div class="legend"><span><b style="background:#fff"></b>Person being checked</span><span><b style="background:var(--ref)"></b>Therapist's movement, aligned</span><span><b style="background:var(--red);height:3px"></b>Moves differently</span></div>
     </div>
-    <div class="duet" aria-label="Animated skeletons: a correct squat in blue and an incorrect squat in pink, aligned in time">
-      <canvas id="heroCanvas"></canvas>
-      <div class="tag" id="heroTag">Squat, checked against the same person's correct one</div>
+    <div class="hero-pair" aria-label="A squat from an online dataset next to the AIRS therapist's squat; the legs are drawn in red where they bend differently">
+      <figure><div class="stage" id="heroRefStage"><video id="heroRefVideo" muted playsinline loop autoplay></video><canvas id="heroRefCanvas"></canvas></div><figcaption id="heroRefCap">AIRS reference</figcaption></figure>
+      <figure><div class="stage" id="heroStage"><video id="heroVideo" muted playsinline loop autoplay></video><canvas id="heroCanvas"></canvas></div><figcaption id="heroCap">Online video</figcaption></figure>
     </div>
   </div>
 </header>
 
-<section>
+<section id="yours">
   <div class="wrap">
     <div class="intro">
-      <h2>From a phone video to a precise correction</h2>
-      <p class="muted">Pixels change with every camera and room. Joint angles and body-relative positions do not, so the comparison holds when the patient films at home.</p>
+      <h2>Check your own video</h2>
+      <p class="muted">Choose the exercise, watch the therapist's correct repetition, then upload yourself doing the same thing. The pose model runs in your browser, so your video stays on your device; only the skeleton points are sent for the comparison.</p>
     </div>
-    <div class="steps">
-      <div class="step"><div class="n">1</div><h3>Find the body</h3><p>YOLO11-pose marks 17 points in each frame, ten times a second.</p></div>
-      <div class="step"><div class="n">2</div><h3>Measure the body</h3><p>21 numbers per frame: knee, hip, elbow and shoulder angles, trunk tilt, limb positions scaled to torso length.</p></div>
-      <div class="step"><div class="n">3</div><h3>Line up in time</h3><p>Dynamic time warping matches each moment to the same moment of the correct repetition, at any speed.</p></div>
-      <div class="step"><div class="n">4</div><h3>Point to the error</h3><p>The largest aligned differences become plain sentences: which joint, how much, and when.</p></div>
+    <div class="filter" id="exFilter" role="group" aria-label="Exercise position">
+      <button class="chip" aria-pressed="true" data-f="all">All 41</button>
+      <button class="chip" aria-pressed="false" data-f="stand">Standing</button>
+      <button class="chip" aria-pressed="false" data-f="floor">On the floor or seated</button>
+    </div>
+    <div class="picker" id="picker" role="group" aria-label="AIRS exercises"></div>
+
+    <div class="workbench">
+      <div>
+        <div class="duo">
+          <div>
+            <p class="col-h">Therapist, correct <span id="refName"></span></p>
+            <div class="stage" id="refStage"><video id="refVideo" muted playsinline loop></video><canvas id="refCanvas"></canvas>
+              <div class="badge"><span><b style="background:var(--ref)"></b>AIRS reference</span></div></div>
+          </div>
+          <div>
+            <p class="col-h">You <span id="youState">upload a video</span></p>
+            <div class="stage" id="youStage" style="aspect-ratio:3/4"><div class="empty" id="youEmpty">Your video appears here, with your skeleton, the therapist's movement and the red parts.</div><video id="youVideo" muted playsinline loop></video><canvas id="youCanvas"></canvas>
+              <div class="badge" id="youBadge" hidden><span><b style="background:#fff"></b>You</span><span><b style="background:var(--ref)"></b>Therapist</span><span><b style="background:var(--red);height:3px"></b>Differs</span></div></div>
+          </div>
+        </div>
+        <div id="youTrackWrap" hidden>
+          <div class="track" id="youTrack" aria-label="Body parts over time; red where they differ from the therapist. Click to jump."></div>
+          <div class="track-cap">Each row is a body part over the length of your video. Red marks the moments it moved differently from the therapist.</div>
+          <div class="controls"><button class="icon-btn" id="youPlay">Pause</button><button class="icon-btn" id="youSlow" aria-pressed="false">Half speed</button><button class="icon-btn" id="youSkel" aria-pressed="false">Hide video</button></div>
+        </div>
+      </div>
+      <div>
+        <label class="drop" id="dropYou"><input type="file" accept="video/*" id="fileYou"><strong>Upload your video</strong><span class="hint">Do the exercise shown on the left, one or more repetitions, up to 60 seconds</span></label>
+        <ul class="tips"><li>Film the whole body, from about the same direction as the therapist's video.</li><li>Good light, one person in the frame.</li><li>Using the other leg or arm is fine; the model checks both sides.</li></ul>
+        <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">
+          <button class="btn btn-red" id="runYou" disabled>Compare with the therapist</button>
+          <span class="server waking" id="server"><i></i><span>Starting the checker</span></span>
+        </div>
+        <div class="progress" id="progress"><span></span><b>Working</b></div>
+        <div class="error" id="err" role="alert"></div>
+        <div class="report" id="youReport" style="margin-top:20px" hidden aria-live="polite"></div>
+      </div>
     </div>
   </div>
 </section>
 
-<section id="examples" style="padding-top:20px">
+<section id="online" style="background:#E4EAF0">
   <div class="wrap">
-    <h2 style="margin-bottom:18px">Examples on people the model never saw</h2>
-    <div class="tabs" role="tablist" aria-label="Comparison mode">
-      <button role="tab" aria-selected="true" id="tab-own" aria-controls="pane-own">Against their own correct repetition</button>
-      <button role="tab" aria-selected="false" id="tab-airs" aria-controls="pane-airs">Against the AIRS recordings</button>
+    <div class="intro">
+      <h2>Online videos against the same AIRS exercise</h2>
+      <p class="muted">Clips from REHAB24-6, an open dataset of other people doing rehabilitation exercises, each repetition labelled correct or incorrect by experts. Each is paired with the AIRS exercise that has the same movement, or the closest one.</p>
     </div>
-
-    <div id="pane-own" role="tabpanel" aria-labelledby="tab-own">
-      <p class="mode-note">Ten people from the open REHAB24-6 dataset, with every repetition labelled correct or incorrect by experts. Each attempt is compared with the same person's correct repetition, as if a therapist had filmed the patient doing it right once. The decision threshold for each person was set on the other nine, so no example grades itself.</p>
-      <div class="chips" id="exChips" role="group" aria-label="Exercise"></div>
-      <div class="lab">
-        <div class="reps" id="repList" role="group" aria-label="Repetitions"></div>
-        <div>
-          <div class="stage" id="ownStage">
-            <video id="ownVideo" muted playsinline loop preload="auto"></video>
-            <canvas id="ownCanvas"></canvas>
-            <div class="badge"><span><b style="background:var(--you)"></b>Attempt</span><span><b style="background:var(--ref)"></b>Correct, aligned</span></div>
-            <div class="pip"><video id="refVideo" muted playsinline loop preload="auto"></video><span>Correct repetition</span></div>
+    <div class="filter" id="pairChips" role="group" aria-label="Exercise pair"></div>
+    <div class="reps" id="pairReps" role="group" aria-label="Repetitions"></div>
+    <div class="workbench">
+      <div>
+        <div class="duo">
+          <div>
+            <p class="col-h">Therapist, correct <span id="pRefName"></span></p>
+            <div class="stage" id="pRefStage"><video id="pRefVideo" muted playsinline loop></video><canvas id="pRefCanvas"></canvas>
+              <div class="badge"><span><b style="background:var(--ref)"></b>AIRS reference</span></div></div>
           </div>
-          <div class="controls">
-            <button class="icon-btn" id="ownPlay" aria-pressed="false">Pause</button>
-            <button class="icon-btn" id="ownSlow" aria-pressed="false">Half speed</button>
-            <button class="icon-btn" id="ownSkel" aria-pressed="false">Skeletons only</button>
+          <div>
+            <p class="col-h">Online video <span id="pName"></span></p>
+            <div class="stage" id="pStage"><video id="pVideo" muted playsinline loop></video><canvas id="pCanvas"></canvas>
+              <div class="badge"><span><b style="background:#fff"></b>Online person</span><span><b style="background:var(--ref)"></b>Therapist</span><span><b style="background:var(--red);height:3px"></b>Differs</span></div></div>
           </div>
-          <div class="timeline" id="ownTimeline" aria-label="Difference over the repetition. Click to jump.">
-            <svg preserveAspectRatio="none" viewBox="0 0 100 40"><path id="ownArea" fill="rgba(255,92,138,.22)" stroke="var(--you)" stroke-width=".6" vector-effect="non-scaling-stroke"/></svg>
-            <div class="head" id="ownHead"></div>
-          </div>
-          <div class="timeline-cap"><span>Start of repetition</span><span>Difference from the correct one, moment by moment</span><span>End</span></div>
         </div>
-        <aside class="verdict" aria-live="polite">
-          <div class="v-word" id="vWord">…</div>
-          <div class="v-sub" id="vSub"></div>
-          <div class="truth" id="vTruth"></div>
-          <div class="panel-h">How far from the correct repetition</div>
-          <div class="meter"><div class="track"><div class="thr"></div><div class="val" id="vVal"></div></div>
-            <div class="labels"><span>Same movement</span><span>Threshold</span><span>Different</span></div></div>
-          <div class="panel-h" id="diffHead">What differs</div>
-          <ul class="diffs" id="vDiffs"></ul>
-        </aside>
+        <div class="track" id="pTrack" aria-label="Body parts over time; red where they differ from the therapist. Click to jump."></div>
+        <div class="track-cap">Red marks the moments a body part moved differently from the therapist.</div>
+        <div class="controls"><button class="icon-btn" id="pPlay">Pause</button><button class="icon-btn" id="pSlow" aria-pressed="false">Half speed</button><button class="icon-btn" id="pSkel" aria-pressed="false">Hide video</button></div>
       </div>
-    </div>
-
-    <div id="pane-airs" role="tabpanel" aria-labelledby="tab-airs" hidden>
-      <p class="mode-note">The same outside clips matched against the 295 AIRS videos. AIRS has its own set of knee and hip exercises, all performed by one person, so the closest AIRS exercise is the closest shape of movement, not the same exercise. Clips further than 3.15 from every AIRS recording are reported as not one of the AIRS exercises.</p>
-      <div class="chips" id="airsChips" role="group" aria-label="Exercise"></div>
-      <div class="airs">
-        <div class="stage" id="airsStage" style="max-width:420px">
-          <video id="airsVideo" muted playsinline loop preload="auto"></video>
-          <canvas id="airsCanvas"></canvas>
-          <div class="badge"><span><b style="background:var(--you)"></b>Outside clip</span></div>
-        </div>
-        <div class="verdict">
-          <div id="airsKnown"></div>
-          <p class="panel-h" style="margin-top:20px">Closest AIRS exercises (distance, lower is closer)</p>
-          <div class="matches" id="airsMatches"></div>
-          <div class="airs-twins">
-            <figure><canvas id="twinQ"></canvas><figcaption>Outside clip</figcaption></figure>
-            <figure><canvas id="twinA"></canvas><figcaption id="twinACap">Closest AIRS</figcaption></figure>
-          </div>
-          <p class="muted" id="airsNote" style="margin-top:16px;font-size:15px"></p>
-        </div>
-      </div>
+      <div class="report" id="pReport" aria-live="polite"></div>
     </div>
   </div>
 </section>
@@ -303,61 +271,11 @@ footer h3{color:#fff;font-size:18px;margin-bottom:10px}
   <div class="wrap">
     <h2>What the tests show</h2>
     <div class="grid">
-      <div class="fig"><strong class="c1" id="nOwn">81%</strong><p>of 1,038 outside repetitions judged correctly against the person's own correct repetition, with every threshold set on other people.</p></div>
-      <div class="fig"><strong class="c2">78%</strong><p>right verdicts on AIRS clips seen from a different simulated phone camera. Raw keypoints, the usual input, reach 30%.</p></div>
-      <div class="fig"><strong class="c3">79%</strong><p>of everyday phone videos of 13 physiotherapy exercises recognised across 8 people, after a rotation bug the outside tests found was fixed.</p></div>
+      <div class="fig"><strong class="c1">78%</strong><p>right verdicts on AIRS clips seen from a different simulated phone camera, using body angles. Raw keypoints, the usual input, reach 30%.</p></div>
+      <div class="fig"><strong class="c2">81%</strong><p>of 1,038 outside repetitions judged correctly when the reference is the same person's own correct repetition.</p></div>
+      <div class="fig"><strong class="c3">0.6</strong><p>AUC when other people's repetitions are compared with the AIRS therapist: differences between people are as large as the errors. Red here means "moves differently from the therapist", not proof of an error.</p></div>
     </div>
-    <p class="more">Charts, per-exercise tables, the failures and the limits are on the <a href="results/">results page</a>.</p>
-  </div>
-</section>
-
-<section id="check">
-  <div class="wrap">
-    <div class="intro" style="margin-bottom:10px">
-      <h2>Check your own video</h2>
-      <p class="muted">Film the whole body from the side or front, in good light. The pose model runs in your browser, so your videos stay on your device. Only the skeleton points are sent to the checker.</p>
-    </div>
-    <div class="row" style="justify-content:space-between">
-      <div class="tabs" role="tablist" aria-label="Upload mode" style="margin:14px 0 0">
-        <button role="tab" aria-selected="true" id="upTabCompare">Compare with my correct repetition</button>
-        <button role="tab" aria-selected="false" id="upTabMatch">Find the closest AIRS exercise</button>
-      </div>
-      <span class="server waking" id="server"><i></i><span>Starting the checker</span></span>
-    </div>
-
-    <div id="upCompare">
-      <div class="up-grid">
-        <label class="drop" id="dropRef"><input type="file" accept="video/*" id="fileRef"><strong>Correct repetition</strong><span class="hint">One repetition done right, for example filmed with the therapist</span></label>
-        <label class="drop" id="dropAtt"><input type="file" accept="video/*" id="fileAtt"><strong>Repetition to check</strong><span class="hint">The same exercise, same camera position</span></label>
-      </div>
-      <div class="row">
-        <label for="exSel" class="muted">Exercise</label>
-        <select id="exSel"><option value="">Something else</option></select>
-        <button class="btn btn-you" id="runCompare">Check my repetition</button>
-      </div>
-    </div>
-    <div id="upMatch" hidden>
-      <div class="up-grid" style="grid-template-columns:1fr">
-        <label class="drop" id="dropOne"><input type="file" accept="video/*" id="fileOne"><strong>Exercise video</strong><span class="hint">Up to 60 seconds. The first 10 seconds are matched.</span></label>
-      </div>
-      <button class="btn btn-you" id="runMatch">Find the closest AIRS exercise</button>
-    </div>
-    <div class="progress" id="progress"><span></span><b>Working</b></div>
-    <div class="error" id="err" role="alert"></div>
-
-    <div id="upResult">
-      <div class="lab" style="grid-template-columns:minmax(0,1fr) 330px">
-        <div>
-          <div class="stage" id="upStage" style="max-width:none">
-            <video id="upVideo" muted playsinline loop></video>
-            <canvas id="upCanvas"></canvas>
-            <div class="badge"><span><b style="background:var(--you)"></b>Your video</span><span id="upBadgeRef"><b style="background:var(--ref)"></b>Correct, aligned</span></div>
-          </div>
-          <div class="timeline" id="upTimeline" style="margin-top:12px"><svg preserveAspectRatio="none" viewBox="0 0 100 40"><path id="upArea" fill="rgba(255,92,138,.22)" stroke="var(--you)" stroke-width=".6" vector-effect="non-scaling-stroke"/></svg><div class="head" id="upHead"></div></div>
-        </div>
-        <aside class="verdict" id="upPanel" aria-live="polite"></aside>
-      </div>
-    </div>
+    <p style="margin-top:30px">Charts, per-exercise tables and the limits are on the <a href="results/">results page</a>.</p>
   </div>
 </section>
 
@@ -369,206 +287,162 @@ footer h3{color:#fff;font-size:18px;margin-bottom:10px}
       <p><a href="results/">Results and evaluation</a> · <a href="https://github.com/muhammad-talha04/airs-working-model">Code on GitHub</a></p>
     </div>
     <div>
-      <p>Example videos: REHAB24-6 (Černek et al., 2024), Zenodo 13305826, licensed CC BY-NC 4.0. Clips are cut, cropped and brightened. AIRS poses from the public AIRS release. Pose model: Ultralytics YOLO11n-pose (AGPL-3.0), run through ONNX.</p>
+      <p>Reference clips: AIRS public release (Baranyi et al.), one correct repetition per exercise, cropped. Exercise names are my descriptions from the videos. Online clips: REHAB24-6 (Černek et al., 2024), Zenodo 13305826, CC BY-NC 4.0, cut, cropped and brightened. Pose model: Ultralytics YOLO11n-pose (AGPL-3.0), run through ONNX.</p>
     </div>
   </div>
 </footer>
 
 <script>
 const API = 'https://airs-exercise-checker.onrender.com';
-const EDGES = [[5,7],[7,9],[6,8],[8,10],[5,6],[5,11],[6,12],[11,12],[11,13],[13,15],[12,14],[14,16]];
-const REGION_JOINTS = {'left arm':[5,7,9],'right arm':[6,8,10],'left leg':[11,13,15],'right leg':[12,14,16],'trunk':[5,6,11,12]};
-const COL = {ref:'#3D7BFF', you:'#FF5C8A', glow:'#FFD84D'};
+const SEGS = [[5,7,0],[7,9,0],[6,8,1],[8,10,1],[11,13,2],[13,15,2],[12,14,3],[14,16,3],[5,6,4],[5,11,4],[6,12,4],[11,12,4]];
+const REGIONS = ['left arm','right arm','left leg','right leg','trunk'];
+const JOINT_REGION = {5:4,6:4,7:0,9:0,8:1,10:1,11:4,12:4,13:2,15:2,14:3,16:3};
+const COL = {ref:'#3D8BFF', you:'rgba(255,255,255,.92)', red:'#FF2D55'};
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-// ---------- geometry helpers
+// ---------- geometry
 const mid = (a,b) => (a && b && a[0]!=null && b[0]!=null) ? [(a[0]+b[0])/2,(a[1]+b[1])/2] : null;
-function frameAt(kp, f){                    // interpolated skeleton at fractional frame f
+function frameAt(kp, f){
   const n = kp.length; if(!n) return null;
-  const i = Math.max(0, Math.min(n-1, Math.floor(f))), j = Math.min(n-1, i+1), t = Math.min(1, Math.max(0, f - i));
+  const i = Math.max(0, Math.min(n-1, Math.floor(f))), j = Math.min(n-1, i+1), t = Math.min(1, Math.max(0, f-i));
   return kp[i].map((p,k) => { const q = kp[j][k];
-    if(p[0]==null) return q[0]==null ? [null,null] : q;
-    if(q[0]==null) return p;
+    if(p[0]==null) return q[0]==null ? [null,null] : q; if(q[0]==null) return p;
     return [p[0]+(q[0]-p[0])*t, p[1]+(q[1]-p[1])*t]; });
 }
-function anchor(s){ const hip = mid(s[11],s[12]), sh = mid(s[5],s[6]);
-  if(!hip || !sh) return null; return {hip, len: Math.hypot(sh[0]-hip[0], sh[1]-hip[1]) || 1}; }
-function alignTo(ref, att){                 // move the correct skeleton onto the attempt's body
+function anchor(s){ const hip = mid(s[11],s[12]), sh = mid(s[5],s[6]); if(!hip || !sh) return null;
+  return {hip, len: Math.hypot(sh[0]-hip[0], sh[1]-hip[1]) || 1}; }
+function alignTo(ref, att, mirror){
   const a = anchor(ref), b = anchor(att); if(!a || !b) return null;
-  const s = b.len / a.len;
-  return ref.map(p => p[0]==null ? [null,null] : [b.hip[0] + (p[0]-a.hip[0])*s, b.hip[1] + (p[1]-a.hip[1])*s]);
+  const s = b.len/a.len;
+  let r = ref.map(p => p[0]==null ? [null,null] : [b.hip[0] + (p[0]-a.hip[0])*s, b.hip[1] + (p[1]-a.hip[1])*s]);
+  if(mirror){ const sw = [0,2,1,4,3,6,5,8,7,10,9,12,11,14,13,16,15]; r = sw.map(k => r[k]); }
+  return r;
 }
-function drawSkel(ctx, s, color, scale, opts={}){
-  if(!s) return;
-  const lw = (opts.width || 5) * scale;
-  ctx.save(); ctx.lineCap='round'; ctx.lineJoin='round'; ctx.strokeStyle=color; ctx.lineWidth=lw;
-  ctx.globalAlpha = opts.alpha ?? 1;
-  if(opts.shadow){ ctx.shadowColor=color; ctx.shadowBlur=opts.shadow*scale; }
-  const prog = opts.progress ?? 1;
-  EDGES.forEach(([a,b], idx) => { const p=s[a], q=s[b]; if(p[0]==null||q[0]==null) return;
-    const local = Math.min(1, Math.max(0, prog*EDGES.length - idx*0.6)); if(local<=0) return;
-    ctx.beginPath(); ctx.moveTo(p[0]*scale,p[1]*scale);
-    ctx.lineTo((p[0]+(q[0]-p[0])*local)*scale,(p[1]+(q[1]-p[1])*local)*scale); ctx.stroke(); });
+// thin skeleton; red = body part beyond threshold at this moment
+function drawThin(ctx, s, sc, {color, width=1.8, dash=null, red=null, dots=true}){
+  if(!s) return; const d = devicePixelRatio || 1;
+  ctx.save(); ctx.lineCap='round'; ctx.lineJoin='round';
+  ctx.shadowColor='rgba(0,0,0,.55)'; ctx.shadowBlur=2*d;
+  if(dash) ctx.setLineDash(dash.map(v => v*d));
+  SEGS.forEach(([a,b,r]) => { const p=s[a], q=s[b]; if(p[0]==null||q[0]==null) return;
+    const hot = red && red[r];
+    ctx.strokeStyle = hot ? COL.red : color; ctx.lineWidth = (hot ? width*1.7 : width) * d;
+    ctx.beginPath(); ctx.moveTo(p[0]*sc,p[1]*sc); ctx.lineTo(q[0]*sc,q[1]*sc); ctx.stroke(); });
+  ctx.setLineDash([]);
   const sh = mid(s[5],s[6]);
-  if(s[0][0]!=null && sh && prog>0.9){ const r = Math.hypot(s[0][0]-sh[0], s[0][1]-sh[1])*0.45;
-    ctx.beginPath(); ctx.arc(s[0][0]*scale, s[0][1]*scale, Math.max(r,4)*scale, 0, Math.PI*2); ctx.stroke(); }
-  ctx.restore();
-}
-function drawGlow(ctx, s, joints, scale, pulse){
-  if(!s) return; ctx.save();
-  joints.forEach(k => { const p=s[k]; if(!p || p[0]==null) return;
-    const r = (9 + 5*pulse)*scale;
-    const g = ctx.createRadialGradient(p[0]*scale,p[1]*scale,0,p[0]*scale,p[1]*scale,r*2.2);
-    g.addColorStop(0,'rgba(255,216,77,.95)'); g.addColorStop(.45,'rgba(255,216,77,.35)'); g.addColorStop(1,'rgba(255,216,77,0)');
-    ctx.fillStyle=g; ctx.beginPath(); ctx.arc(p[0]*scale,p[1]*scale,r*2.2,0,Math.PI*2); ctx.fill(); });
+  if(s[0][0]!=null && sh){ const rr = Math.max(Math.hypot(s[0][0]-sh[0], s[0][1]-sh[1])*0.42, 4);
+    ctx.strokeStyle=color; ctx.lineWidth=width*d*.9; ctx.beginPath(); ctx.arc(s[0][0]*sc, s[0][1]*sc, rr*sc, 0, Math.PI*2); ctx.stroke(); }
+  if(dots){ for(let k=5;k<17;k++){ const p=s[k]; if(p[0]==null) continue; const hot = red && red[JOINT_REGION[k]];
+    ctx.fillStyle = hot ? COL.red : color; ctx.beginPath(); ctx.arc(p[0]*sc, p[1]*sc, (hot?2.6:1.9)*d, 0, Math.PI*2); ctx.fill(); } }
   ctx.restore();
 }
 function fitCanvas(c){ const r = c.getBoundingClientRect(), d = devicePixelRatio || 1;
-  if(c.width !== Math.round(r.width*d) || c.height !== Math.round(r.height*d)){ c.width = Math.round(r.width*d); c.height = Math.round(r.height*d); }
-  return {w:c.width, h:c.height, d}; }
-function areaPath(vals){ if(!vals.length) return '';
-  const m = Math.max(...vals) || 1, n = vals.length;
-  let d = 'M0,40 '; vals.forEach((v,i) => { d += `L${(i/(Math.max(1,n-1))*100).toFixed(2)},${(40 - v/m*34).toFixed(2)} `; });
-  return d + 'L100,40 Z'; }
-function bboxScale(kpFrames, W, H, pad=0.14){   // fit a skeleton sequence into a W x H box
-  let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
-  kpFrames.forEach(fr => fr.forEach(p => { if(p[0]==null) return; x0=Math.min(x0,p[0]); y0=Math.min(y0,p[1]); x1=Math.max(x1,p[0]); y1=Math.max(y1,p[1]); }));
-  const s = Math.min(W*(1-2*pad)/(x1-x0||1), H*(1-2*pad)/(y1-y0||1));
-  return {s, ox: W/2 - (x0+x1)/2*s, oy: H/2 - (y0+y1)/2*s};
+  const w = Math.round(r.width*d), h = Math.round(r.height*d); if(c.width!==w || c.height!==h){ c.width=w; c.height=h; } return {w,h}; }
+function sizeStage(stage, size, maxH){
+  stage.style.aspectRatio = `${size[0]} / ${size[1]}`;
+  stage.style.maxWidth = Math.round(maxH * size[0]/size[1]) + 'px';
 }
-const place = (s, t) => s && s.map(p => p[0]==null ? [null,null] : [p[0]*t.s + t.ox, p[1]*t.s + t.oy]);
 
-// ---------- a stage: video + attempt skeleton + aligned correct skeleton
-function makeStage({stage, video, canvas, head, area, timeline}){
-  const st = {data:null, playing:true, rate:1, raf:null, start:performance.now()};
-  function t(){ return (video.src && video.readyState >= 2) ? video.currentTime : ((performance.now()-st.start)/1000*st.rate) % (st.data.n/st.data.fps); }
+// ---------- a player: video + skeletons, driven by the video clock
+function player({video, canvas, track, onFrame}){
+  const P = {d:null, raf:0, rate:1, playing:true};
   function draw(){
-    st.raf = requestAnimationFrame(draw);
-    if(!st.data) return;
-    const D = st.data, {w,h} = fitCanvas(canvas), ctx = canvas.getContext('2d');
-    ctx.clearRect(0,0,w,h);
-    const f = Math.min(D.n-1, t()*D.fps);
-    const sc = w / D.size[0];                       // canvas px per skeleton px (video is drawn to fill the stage)
-    const oy = (h - D.size[1]*sc)/2;
-    ctx.save(); ctx.translate(0, oy);
-    const att = frameAt(D.att, f);
-    let ref = null;
-    if(D.ref){ const rf = D.refFor[Math.min(D.refFor.length-1, Math.round(f))]; ref = alignTo(frameAt(D.ref, rf), att); }
-    if(ref) drawSkel(ctx, ref, COL.ref, sc, {width:4.5, alpha:.9});
-    drawSkel(ctx, att, COL.you, sc, {width:5.5, shadow:10});
-    if(D.joints && D.diff){ const v = D.diff[Math.min(D.diff.length-1, Math.round(f))] / D.diffMax;
-      if(v > .45) drawGlow(ctx, att, D.joints, sc, (Math.sin(performance.now()/180)+1)/2 * v); }
-    ctx.restore();
-    if(head) head.style.left = (f/Math.max(1,D.n-1)*100) + '%';
+    P.raf = requestAnimationFrame(draw); const D = P.d; if(!D) return;
+    const {w,h} = fitCanvas(canvas), ctx = canvas.getContext('2d'); ctx.clearRect(0,0,w,h);
+    const dur = D.n / D.fps;
+    const t = (video.src && video.readyState >= 2 && isFinite(video.duration)) ? video.currentTime : ((performance.now()-P.t0)/1000*P.rate) % dur;
+    const f = Math.min(D.n-1, t * D.fps);
+    const sc = w / D.size[0];
+    const att = frameAt(D.kp, f), fi = Math.round(f);
+    let red = null;
+    if(D.z){ const zr = D.z[Math.min(D.z.length-1, fi)]; red = zr.map(v => v > D.thr); }
+    if(D.ref){ const rf = D.refFor[Math.min(D.refFor.length-1, fi)];
+      drawThin(ctx, alignTo(frameAt(D.ref, rf), att, D.mirror), sc, {color:COL.ref, width:1.5, dash:[5,4], dots:false}); }
+    drawThin(ctx, att, sc, {color: D.color || COL.you, width: D.width || 1.8, red});
+    if(track && track.head) track.head.style.left = (90 + (track.w-100)*(f/Math.max(1,D.n-1))) + 'px';
+    onFrame && onFrame(f);
   }
-  if(timeline) timeline.addEventListener('click', e => {
-    if(!st.data) return; const r = timeline.getBoundingClientRect();
-    const tt = (e.clientX - r.left)/r.width * st.data.n / st.data.fps;
-    if(video.src) video.currentTime = tt; else st.start = performance.now() - tt*1000/st.rate; });
-  st.load = (D) => {
-    D.n = D.att.length; D.diffMax = D.diff ? Math.max(...D.diff) || 1 : 1;
-    st.data = D; st.start = performance.now();
-    if(area) area.setAttribute('d', D.diff ? areaPath(D.diff) : '');
-    if(D.video){ video.src = D.video; video.playbackRate = st.rate; if(st.playing) video.play().catch(()=>{}); }
-    else { video.removeAttribute('src'); video.load(); }
-    if(!st.raf) draw();
-  };
-  st.setRate = r => { st.rate = r; video.playbackRate = r; };
-  st.toggle = () => { st.playing = !st.playing; if(st.playing) video.play().catch(()=>{}); else video.pause(); return st.playing; };
-  return st;
+  P.load = D => { D.n = D.kp.length; P.d = D; P.t0 = performance.now();
+    if(D.video){ video.src = D.video; video.playbackRate = P.rate; video.play().catch(()=>{}); } else { video.removeAttribute('src'); video.load(); }
+    if(track) buildTrack(track, D, t => { if(video.src) video.currentTime = t; else P.t0 = performance.now() - t*1000/P.rate; });
+    if(!P.raf) draw(); };
+  P.toggle = () => { P.playing = !P.playing; if(P.playing) video.play().catch(()=>{}); else video.pause(); return P.playing; };
+  P.setRate = r => { P.rate = r; video.playbackRate = r; };
+  return P;
+}
+function buildTrack(el, D, seek){
+  if(!D.z){ el.innerHTML=''; return; }
+  const n = D.z.length;
+  el.innerHTML = REGIONS.map((r,i) => `<div class="row"><span>${r}</span><svg viewBox="0 0 ${n} 1" preserveAspectRatio="none">${
+    D.z.map((row,k) => { const v = row[i] / D.thr; const hot = v > 1;
+      return `<rect x="${k}" y="0" width="1.02" height="1" fill="${hot ? '#FF2D55' : '#C9D4DF'}" fill-opacity="${hot ? Math.min(1, .55 + (v-1)*.6) : Math.min(.9, .12 + v*.5)}"/>`; }).join('')}</svg></div>`).join('') + '<div class="head"></div>';
+  const head = el.querySelector('.head'); el.head = head;
+  const measure = () => { el.w = el.getBoundingClientRect().width; }; measure(); addEventListener('resize', measure);
+  el.onclick = e => { const r = el.getBoundingClientRect(); const x = (e.clientX - r.left - 90) / (r.width - 100);
+    if(x >= 0 && x <= 1) seek(x * n / D.fps); };
 }
 
-// ---------- hero duet: skeletons only, drawn in once on load
-function hero(c){
-  const canvas = document.getElementById('heroCanvas'), ctx = canvas.getContext('2d');
-  const att = c.attempt.kp, ref = c.reference.kp, n = att.length, fps = 5;
-  const tr = bboxScale(att, 360, 360, .1);
-  const joints = c.parts.slice(0,1).flatMap(p => REGION_JOINTS[p] || []);
-  const diffMax = Math.max(...c.diff);
-  const t0 = performance.now();
-  document.getElementById('heroTag').innerHTML = `${c.exercise}, checked against the same person's correct one: <em>${c.parts[0]} differs</em>`;
-  (function loop(){
-    requestAnimationFrame(loop);
-    const {w,h} = fitCanvas(canvas), sc = w/360, el = (performance.now()-t0)/1000;
-    ctx.clearRect(0,0,w,h);
-    const f = reduceMotion ? c.worst : ((el*fps*0.8) % n);
-    const a = place(frameAt(att,f), tr), r = alignTo(frameAt(ref, c.ref_frame_for[Math.round(f) % n]), frameAt(att,f));
-    const prog = reduceMotion ? 1 : Math.min(1, el/1.6);
-    // floor shadow
-    ctx.fillStyle='rgba(255,255,255,.05)'; ctx.beginPath(); ctx.ellipse(w/2, h*.86, w*.26, h*.03, 0, 0, Math.PI*2); ctx.fill();
-    drawSkel(ctx, place(r, tr), COL.ref, sc, {width:7, alpha:.85, progress:prog});
-    drawSkel(ctx, a, COL.you, sc, {width:8, shadow:18, progress:Math.max(0, prog*1.15-.15)});
-    const v = c.diff[Math.round(f) % n] / diffMax;
-    if(prog >= 1 && v > .4) drawGlow(ctx, a, joints, sc*1.25, (Math.sin(performance.now()/180)+1)/2*v);
-  })();
+// ---------- data
+let REFS = null, PAIRS = null, current = null;
+const refPlayer = player({video:document.getElementById('refVideo'), canvas:document.getElementById('refCanvas')});
+const youPlayer = player({video:document.getElementById('youVideo'), canvas:document.getElementById('youCanvas'), track:document.getElementById('youTrack')});
+const pRefPlayer = player({video:document.getElementById('pRefVideo'), canvas:document.getElementById('pRefCanvas')});
+const pPlayer = player({video:document.getElementById('pVideo'), canvas:document.getElementById('pCanvas'), track:document.getElementById('pTrack')});
+const STANDING = new Set(['GKR_09','GKR_10','GKR_11','GKR_12','GKR_13','GKR_14','GKR_15','GKR_16','GKR_17','GKR_18','GKR_19','GKR_20','GKR_21','GKR_22','GKR_23','GKR_24','GKR_25','TKR_12','TKR_13','TKR_14','TKR_18','TKR_20','TKR_21','TKR_23']);
+
+function renderPicker(filter){
+  const ids = Object.keys(REFS).filter(id => filter==='all' || (filter==='stand') === STANDING.has(id));
+  const box = document.getElementById('picker');
+  box.innerHTML = ids.map(id => `<button class="ex" data-id="${id}" aria-pressed="${current===id}"><img src="${REFS[id].thumb}" alt="" loading="lazy"><b>${REFS[id].name}</b><small>${id}</small></button>`).join('');
+  box.querySelectorAll('.ex').forEach(b => b.onclick = () => chooseExercise(b.dataset.id));
+}
+function chooseExercise(id){
+  current = id; const r = REFS[id];
+  document.querySelectorAll('#picker .ex').forEach(b => b.setAttribute('aria-pressed', b.dataset.id === id));
+  document.getElementById('refName').textContent = `${r.name} · ${id}`;
+  sizeStage(document.getElementById('refStage'), r.size, 460);
+  refPlayer.load({kp:r.kp, size:r.size, fps:r.fps, video:r.video, color:COL.ref, width:1.6});
+  document.getElementById('runYou').disabled = !document.getElementById('fileYou').files[0];
 }
 
-// ---------- own-reference gallery
-let G = null, ownStage, airsStage;
-const pretty = s => s.charAt(0).toUpperCase() + s.slice(1);
-function setOwnCase(c){
-  document.querySelectorAll('.rep').forEach(b => b.setAttribute('aria-pressed', b.dataset.id === c.id));
-  ownStage.load({att:c.attempt.kp, ref:c.reference.kp, refFor:c.ref_frame_for, size:c.attempt.size, fps:G.fps,
-    video:c.attempt.video, diff:c.diff, joints:c.parts.slice(0,2).flatMap(p => REGION_JOINTS[p] || [])});
-  const rv = document.getElementById('refVideo'); rv.src = c.reference.video; rv.play().catch(()=>{});
-  const vw = document.getElementById('vWord'); vw.textContent = c.verdict === 'correct' ? 'Looks correct' : 'Needs correcting';
-  vw.className = 'v-word ' + c.verdict;
-  document.getElementById('vSub').textContent = `${c.exercise}${c.subtype && c.subtype !== 'nan' ? ', ' + c.subtype : ''} · person ${c.person}, repetition ${c.attempt.rep}`;
-  const hit = c.verdict === c.truth, tr = document.getElementById('vTruth');
-  tr.className = 'truth ' + (hit ? 'hit' : 'miss');
-  tr.textContent = hit ? `Expert label: ${c.truth}. The model agrees.` : `Expert label: ${c.truth}. The model misses this one.`;
-  const pos = Math.max(3, Math.min(97, c.score / (2*c.threshold) * 100));
-  const val = document.getElementById('vVal'); val.style.left = '50%'; requestAnimationFrame(() => requestAnimationFrame(() => val.style.left = pos + '%'));
-  document.getElementById('diffHead').textContent = c.verdict === 'correct' ? 'Largest differences found' : 'What differs';
-  document.getElementById('vDiffs').innerHTML = c.sentences.map(s => `<li><i></i><span>${s}</span></li>`).join('');
+// ---------- online pairs
+function choosePair(airs){
+  document.querySelectorAll('#pairChips .chip').forEach(b => b.setAttribute('aria-pressed', b.dataset.id === airs));
+  const list = PAIRS.pairs.filter(p => p.airs === airs);
+  document.getElementById('pairReps').innerHTML = list.map(p => `<button class="rep" data-id="${p.id}" aria-pressed="false"><span class="dot ${p.truth}"></span>Person ${p.person}, repetition ${p.rep}</button>`).join('');
+  document.querySelectorAll('#pairReps .rep').forEach(b => b.onclick = () => chooseRep(PAIRS.pairs.find(p => p.id === b.dataset.id)));
+  const r = REFS[airs];
+  document.getElementById('pRefName').textContent = `${r.name} · ${airs}`;
+  sizeStage(document.getElementById('pRefStage'), r.size, 460);
+  pRefPlayer.load({kp:r.kp, size:r.size, fps:r.fps, video:r.video, color:COL.ref, width:1.6});
+  chooseRep(list.find(p => p.truth === 'incorrect' && Object.values(p.red_share).some(v => v > .05)) || list[0]);
 }
-function setOwnExercise(ex){
-  document.querySelectorAll('#exChips .chip').forEach(b => b.setAttribute('aria-pressed', b.textContent === ex));
-  const cases = G.own.filter(c => c.exercise === ex);
-  document.getElementById('repList').innerHTML = cases.map(c =>
-    `<button class="rep" data-id="${c.id}" aria-pressed="false"><span class="dot ${c.truth}"></span><span>Repetition ${c.attempt.rep}<small>Expert label: ${c.truth}</small></span></button>`).join('');
-  document.querySelectorAll('.rep').forEach(b => b.onclick = () => setOwnCase(G.own.find(c => c.id === b.dataset.id)));
-  setOwnCase(cases.find(c => c.truth === 'incorrect' && c.verdict === 'incorrect') || cases[0]);
+function partsHtml(share){
+  return REGIONS.map(r => { const v = share[r] || 0; return `<span class="part ${v > .05 ? 'red' : ''}">${r}${v > .05 ? ` · ${Math.round(v*100)}% of the time` : ''}</span>`; }).join('');
 }
-
-// ---------- against AIRS
-const twins = {};
-function twin(id, kp, size){
-  const canvas = document.getElementById(id), color = id === 'twinA' ? COL.ref : COL.you;
-  twins[id] = {kp, tr: bboxScale(kp, 300, 300, .12)};
-  if(twins[id].loop) return; twins[id].loop = true;
-  (function loop(){ requestAnimationFrame(loop); const T = twins[id]; const {w,h} = fitCanvas(canvas), ctx = canvas.getContext('2d');
-    ctx.clearRect(0,0,w,h); const f = reduceMotion ? 0 : (performance.now()/1000*5) % T.kp.length;
-    drawSkel(ctx, place(frameAt(T.kp,f), T.tr), color, w/300, {width:5, shadow:8}); })();
-}
-function setAirsCase(c){
-  document.querySelectorAll('#airsChips .chip').forEach(b => b.setAttribute('aria-pressed', b.textContent === c.exercise));
-  airsStage.load({att:c.query.kp, size:c.query.size, fps:G.fps, video:c.query.video});
-  renderMatches(document.getElementById('airsMatches'), document.getElementById('airsKnown'), c);
-  twin('twinQ', c.query.kp); twin('twinA', c.airs_skeleton.kp);
-  document.getElementById('twinACap').textContent = 'Closest AIRS: ' + c.matches[0].airs;
-  const notes = {
-    'Push-up':'Accepted as known although AIRS has no push-up: from the front, this table push-up keeps the body upright and still, like several AIRS standing exercises. Distance alone cannot always tell exercises apart, which is why the own-reference mode is the main use.',
-    'Arm V-W raise':'Rejected correctly: no AIRS exercise raises both arms overhead, and the distance is far above the threshold.'};
-  document.getElementById('airsNote').textContent = notes[c.exercise] || (c.accepted
-    ? `Accepted as close to ${c.matches[0].airs}. That means the shape of the movement is similar, not that it is the same exercise.`
-    : 'Not close enough to any AIRS exercise, so the app would say it does not know this movement.');
-}
-function renderMatches(box, known, c){
-  known.innerHTML = c.accepted ? '<span class="known yes">Close to an AIRS exercise</span>' : '<span class="known no">Not one of the AIRS exercises</span>';
-  const max = Math.max(6.5, ...c.matches.map(m => m.distance));
-  box.innerHTML = c.matches.map(m => `<div class="match"><strong>${m.airs}</strong><div class="b"><span style="width:0"></span><i class="t" style="left:${c.threshold/max*100}%"></i></div><span>${m.distance.toFixed(2)}</span></div>`).join('');
-  requestAnimationFrame(() => requestAnimationFrame(() => box.querySelectorAll('.b span').forEach((s,i) => s.style.width = (c.matches[i].distance/max*100) + '%')));
+function chooseRep(p){
+  document.querySelectorAll('#pairReps .rep').forEach(b => b.setAttribute('aria-pressed', b.dataset.id === p.id));
+  document.getElementById('pName').textContent = `${p.exercise}, person ${p.person}`;
+  sizeStage(document.getElementById('pStage'), p.size, 460);
+  pPlayer.load({kp:p.kp, size:p.size, fps:p.fps, video:p.video, ref:REFS[p.airs].kp, refFor:p.ref_for, z:p.region_z, thr:p.threshold, mirror:p.mirrored});
+  const any = Object.values(p.red_share).some(v => v > .05);
+  document.getElementById('pReport').innerHTML = `
+    <span class="label ${p.truth}">Expert label in REHAB24-6: ${p.truth}</span>
+    <h3>${any ? 'Moves differently from the therapist' : 'Close to the therapist throughout'}</h3>
+    <p class="muted" style="margin:0">${p.exercise} against AIRS ${p.airs}, ${p.airs_name.toLowerCase()}<span class="rel">${p.relation === 'same' ? 'same movement' : 'similar movement'}</span>${p.mirrored ? '. Done with the other side, so it was compared mirrored.' : '.'}</p>
+    <div class="parts">${partsHtml(p.red_share)}</div>
+    ${any ? `<ul class="diffs">${p.sentences.map(s => `<li><i></i><span>${s}</span></li>`).join('')}</ul>` : '<p>No body part strays further from the therapist than correct repetitions by other people usually do.</p>'}
+    <p class="note">Red means a body part moved further from the therapist's repetition than 90% of correct repetitions by other people do. It shows where this person's movement differs from the AIRS reference. It is not the expert's verdict: in our tests, correct and incorrect outside repetitions were about equally far from the therapist (AUC about 0.6).</p>`;
 }
 
-// ---------- tabs
-function tabs(a, b, pa, pb){ [a,b].forEach(btn => btn.onclick = () => {
-  a.setAttribute('aria-selected', btn===a); b.setAttribute('aria-selected', btn===b); pa.hidden = btn!==a; pb.hidden = btn!==b; }); }
-
-
-// ---------- pose in the browser: the same YOLO11n-pose ONNX model the server uses, run on the visitor's device
-const ORT_VER = '1.20.1';
-let ortSession = null;
+// ---------- upload
+const server = document.getElementById('server'); let serverReady = false;
+async function wake(tries=0){
+  try{ const r = await fetch(API + '/api/health', {cache:'no-store'}); if(r.ok){ serverReady = true; server.className='server ready'; server.lastElementChild.textContent='Checker ready'; return; } }catch(e){}
+  server.lastElementChild.textContent = tries > 3 ? 'Starting the checker (free hosting, up to a minute)' : 'Starting the checker';
+  setTimeout(() => wake(tries+1), 5000);
+}
+const ORT_VER = '1.20.1'; let ortSession = null;
 function loadScript(src){ return new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(new Error('Could not load the pose model runtime. Check your connection and try again.')); document.head.appendChild(s); }); }
 async function poseModel(){
   if(ortSession) return ortSession;
@@ -577,143 +451,106 @@ async function poseModel(){
   ortSession = await ort.InferenceSession.create('models/yolo11n-pose.onnx', {executionProviders:['wasm']});
   return ortSession;
 }
-function iou(a, b){ const x0 = Math.max(a[0]-a[2]/2, b[0]-b[2]/2), y0 = Math.max(a[1]-a[3]/2, b[1]-b[3]/2),
-  x1 = Math.min(a[0]+a[2]/2, b[0]+b[2]/2), y1 = Math.min(a[1]+a[3]/2, b[1]+b[3]/2);
+function iou(a, b){ const x0 = Math.max(a[0]-a[2]/2, b[0]-b[2]/2), y0 = Math.max(a[1]-a[3]/2, b[1]-b[3]/2), x1 = Math.min(a[0]+a[2]/2, b[0]+b[2]/2), y1 = Math.min(a[1]+a[3]/2, b[1]+b[3]/2);
   const i = Math.max(0, x1-x0) * Math.max(0, y1-y0); return i / (a[2]*a[3] + b[2]*b[3] - i); }
 async function poseVideo(file, onProgress, maxSec = 60){
   const session = await poseModel();
   const v = document.createElement('video'); v.muted = true; v.playsInline = true; v.preload = 'auto'; v.src = URL.createObjectURL(file);
   await new Promise((res, rej) => { v.onloadeddata = res; v.onerror = () => rej(new Error(`${file.name}: this file could not be read as a video. Try an MP4 or MOV file.`)); });
   if(!v.videoWidth) throw new Error(`${file.name}: this file could not be read as a video.`);
-  const W = 480, H = Math.round(v.videoHeight * W / v.videoWidth / 2) * 2;           // same frame size as the server pipeline
+  const W = 480, H = Math.round(v.videoHeight * W / v.videoWidth / 2) * 2;
   const r = Math.min(480 / H, 480 / W), nh = Math.round(H*r), nw = Math.round(W*r);
-  const ph = (32 - nh % 32) % 32, pw = (32 - nw % 32) % 32, top = Math.floor(ph/2), left = Math.floor(pw/2);
-  const cw = nw + pw, chh = nh + ph;
+  const ph = (32 - nh % 32) % 32, pw = (32 - nw % 32) % 32, top = Math.floor(ph/2), left = Math.floor(pw/2), cw = nw + pw, chh = nh + ph;
   const cv = document.createElement('canvas'); cv.width = cw; cv.height = chh; const cx = cv.getContext('2d', {willReadFrequently:true});
-  const dur = Math.min(v.duration || 0, maxSec), n = Math.max(1, Math.floor(dur * 5));
+  const n = Math.max(1, Math.floor(Math.min(v.duration || 0, maxSec) * 5));
   const kp = [], conf = [], input = new Float32Array(3 * cw * chh);
   for(let i = 0; i < n; i++){
     await new Promise(res => { v.onseeked = res; v.currentTime = Math.min(i / 5 + 0.02, Math.max(0, v.duration - 0.05)); });
     cx.fillStyle = 'rgb(114,114,114)'; cx.fillRect(0, 0, cw, chh); cx.drawImage(v, left, top, nw, nh);
     const px = cx.getImageData(0, 0, cw, chh).data, plane = cw * chh;
-    for(let j = 0; j < plane; j++){ input[j] = px[j*4]/255; input[plane + j] = px[j*4+1]/255; input[2*plane + j] = px[j*4+2]/255; }
+    for(let j = 0; j < plane; j++){ input[j] = px[j*4]/255; input[plane+j] = px[j*4+1]/255; input[2*plane+j] = px[j*4+2]/255; }
     const out = await session.run({[session.inputNames[0]]: new ort.Tensor('float32', input, [1, 3, chh, cw])});
     const o = out[session.outputNames[0]], N = o.dims[2], d = o.data;
-    let cands = [];
-    for(let k = 0; k < N; k++){ const s = d[4*N + k]; if(s > 0.25) cands.push({k, s, box:[d[k], d[N+k], d[2*N+k], d[3*N+k]]}); }
-    cands.sort((a, b) => b.s - a.s);
-    const keep = []; cands.forEach(c => { if(keep.every(q => iou(q.box, c.box) <= 0.7)) keep.push(c); });
+    const cands = []; for(let k = 0; k < N; k++){ const s = d[4*N+k]; if(s > 0.25) cands.push({k, s, box:[d[k], d[N+k], d[2*N+k], d[3*N+k]]}); }
+    cands.sort((a, b) => b.s - a.s); const keep = []; cands.forEach(c => { if(keep.every(q => iou(q.box, c.box) <= 0.7)) keep.push(c); });
     if(!keep.length){ kp.push(Array.from({length:17}, () => [null, null])); conf.push(new Array(17).fill(0)); }
-    else {
-      const b = keep.reduce((a, c) => c.box[2]*c.box[3] > a.box[2]*a.box[3] ? c : a), k = b.k;
-      const f = [], c = [];
-      for(let j = 0; j < 17; j++){ f.push([(d[(5+3*j)*N + k] - left) / r, (d[(6+3*j)*N + k] - top) / r]); c.push(d[(7+3*j)*N + k]); }
-      kp.push(f); conf.push(c);
-    }
+    else { const b = keep.reduce((a, c) => c.box[2]*c.box[3] > a.box[2]*a.box[3] ? c : a), k = b.k, f = [], c = [];
+      for(let j = 0; j < 17; j++){ f.push([(d[(5+3*j)*N+k] - left) / r, (d[(6+3*j)*N+k] - top) / r]); c.push(d[(7+3*j)*N+k]); }
+      kp.push(f); conf.push(c); }
     onProgress && onProgress(i + 1, n);
   }
   URL.revokeObjectURL(v.src);
-  return {kp, conf, size:[W, H], fps:5};
-}
-
-// ---------- upload
-const server = document.getElementById('server');
-let serverReady = false;
-async function wake(tries=0){
-  try{ const r = await fetch(API + '/api/health', {cache:'no-store'}); if(r.ok){ serverReady = true; server.className='server ready'; server.lastElementChild.textContent='Checker ready'; return; } }catch(e){}
-  server.lastElementChild.textContent = tries > 3 ? 'Starting the checker (free hosting, up to a minute)' : 'Starting the checker';
-  setTimeout(() => wake(tries+1), 5000);
-}
-function dropZone(id, inputId){ const z = document.getElementById(id), inp = document.getElementById(inputId);
-  ['dragenter','dragover'].forEach(e => z.addEventListener(e, ev => { ev.preventDefault(); z.classList.add('over'); }));
-  ['dragleave','drop'].forEach(e => z.addEventListener(e, () => z.classList.remove('over')));
-  z.addEventListener('drop', ev => { ev.preventDefault(); if(ev.dataTransfer.files[0]){ inp.files = ev.dataTransfer.files; inp.dispatchEvent(new Event('change')); } });
-  inp.addEventListener('change', () => { const f = inp.files[0]; if(!f) return; z.classList.add('filled'); z.querySelector('.hint').textContent = f.name; });
+  return {kp, conf, size:[W, H]};
 }
 const err = document.getElementById('err'), prog = document.getElementById('progress');
 function showErr(m){ err.textContent = m; err.style.display = 'block'; }
-let upStage;
-function showUpload(file, D){
-  const v = document.getElementById('upVideo'), st = document.getElementById('upStage');
-  st.style.aspectRatio = `${D.size[0]} / ${D.size[1]}`; st.style.width = `min(100%, ${Math.round(620*D.size[0]/D.size[1])}px)`;
-  const tl = document.getElementById('upTimeline'); tl.style.maxWidth = st.style.width; tl.style.margin = '12px auto 0';
-  document.getElementById('upResult').style.display = 'block';
-  D.video = URL.createObjectURL(file); upStage.load(D);
-  document.getElementById('upResult').scrollIntoView({behavior: reduceMotion ? 'auto' : 'smooth', block:'start'});
-}
-async function analyse(files, path, body){
-  err.style.display = 'none'; document.getElementById('upResult').style.display = 'none'; prog.style.display = 'block';
-  const say = m => prog.lastChild.textContent = m;
+const fileYou = document.getElementById('fileYou'), dropYou = document.getElementById('dropYou');
+['dragenter','dragover'].forEach(e => dropYou.addEventListener(e, ev => { ev.preventDefault(); dropYou.classList.add('over'); }));
+['dragleave','drop'].forEach(e => dropYou.addEventListener(e, () => dropYou.classList.remove('over')));
+dropYou.addEventListener('drop', ev => { ev.preventDefault(); if(ev.dataTransfer.files[0]){ fileYou.files = ev.dataTransfer.files; fileYou.dispatchEvent(new Event('change')); } });
+fileYou.addEventListener('change', () => { const f = fileYou.files[0]; if(!f) return; dropYou.classList.add('filled'); dropYou.querySelector('.hint').textContent = f.name;
+  document.getElementById('runYou').disabled = !current; });
+document.getElementById('runYou').onclick = async () => {
+  const file = fileYou.files[0]; if(!file || !current) return;
+  err.style.display = 'none'; prog.style.display = 'block'; const say = m => prog.lastChild.textContent = m;
+  document.getElementById('runYou').disabled = true;
   try{
     say('Loading the pose model in your browser (about 12 MB, once).');
-    await poseModel();
-    const poses = [];
-    for(const [i, f] of files.entries()){
-      poses.push(await poseVideo(f, (k, n) => say(`Finding the body in ${files.length > 1 ? (i ? 'the repetition to check' : 'the correct repetition') : 'your video'}: frame ${k} of ${n}`)));
-    }
-    poses.forEach((p, i) => { if(p.conf.filter(c => c.reduce((a,b) => a+b, 0)/17 > 0.3).length < p.conf.length/2) throw new Error(`${files[i].name}: no person was found in most of the video. Film the whole body with good light.`); });
-    say(serverReady ? 'Aligning the movement and comparing.' : 'Waiting for the checker to start (free hosting, up to a minute).');
-    const r = await fetch(API + path, {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body(poses))});
+    const pose = await poseVideo(file, (k, n) => say(`Finding your body: frame ${k} of ${n}`));
+    if(pose.conf.filter(c => c.reduce((a,b) => a+b, 0)/17 > 0.3).length < pose.conf.length/2) throw new Error('No person was found in most of the video. Film the whole body with good light.');
+    say(serverReady ? 'Lining your movement up with the therapist\'s.' : 'Waiting for the checker to start (free hosting, up to a minute).');
+    const r = await fetch(API + '/api/compare_airs', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({exercise:current, attempt:{kp:pose.kp, conf:pose.conf, size:pose.size}})});
     const j = await r.json().catch(() => ({}));
-    if(!r.ok) throw new Error(typeof j.detail === 'string' ? j.detail : 'The checker could not process these videos. Try a shorter clip with the whole body visible.');
-    return {j, poses};
-  }catch(e){ showErr(/fetch|network/i.test(e.message) ? 'The checker is not reachable yet. Wait until it shows "Checker ready", then try again.' : e.message); return null; }
-  finally{ prog.style.display = 'none'; }
+    if(!r.ok) throw new Error(typeof j.detail === 'string' ? j.detail : 'The checker could not process this video. Try a shorter clip with the whole body visible.');
+    showYou(file, pose, j);
+  }catch(e){ showErr(/fetch|network/i.test(e.message) ? 'The checker is not reachable yet. Wait until it shows "Checker ready", then try again.' : e.message); }
+  finally{ prog.style.display = 'none'; document.getElementById('runYou').disabled = false; }
+};
+function showYou(file, pose, j){
+  const ref = REFS[j.exercise];
+  sizeStage(document.getElementById('youStage'), pose.size, 460);
+  document.getElementById('youEmpty').hidden = true; document.getElementById('youBadge').hidden = false; document.getElementById('youTrackWrap').hidden = false;
+  document.getElementById('youState').textContent = file.name;
+  youPlayer.load({kp:pose.kp, size:pose.size, fps:5, video:URL.createObjectURL(file), ref:ref.kp, refFor:j.ref_for, z:j.region_z, thr:j.threshold, mirror:j.mirrored});
+  const any = Object.values(j.red_share).some(v => v > .05);
+  const rep = document.getElementById('youReport'); rep.hidden = false;
+  rep.innerHTML = `<h3>${any ? 'Your movement differs from the therapist\'s' : 'Close to the therapist\'s movement'}</h3>
+    <p class="muted" style="margin:0">${j.name} · ${j.exercise}. ${j.reps.length} repetition${j.reps.length>1?'s':''} found${j.mirrored ? ', done with the other side, so compared mirrored' : ''}.</p>
+    <div class="parts">${partsHtml(j.red_share)}</div>
+    ${any ? `<ul class="diffs">${j.sentences.map(s => `<li><i></i><span>${s}</span></li>`).join('')}</ul>` : '<p>No body part strays further from the therapist than correct repetitions by other people usually do.</p>'}
+    <p class="note">${j.calibrated ? 'The red threshold for this exercise was set on correct repetitions by people in REHAB24-6.' : 'This exercise has no outside calibration data, so a general red threshold is used.'} Red marks movement that differs from the therapist's; ask a physiotherapist before changing how you exercise.</p>`;
+  document.getElementById('youStage').scrollIntoView({behavior: reduceMotion ? 'auto' : 'smooth', block:'center'});
 }
-const strip = p => ({kp:p.kp, conf:p.conf, size:p.size});
-document.getElementById('runCompare').onclick = async () => {
-  const a = document.getElementById('fileRef').files[0], b = document.getElementById('fileAtt').files[0];
-  if(!a || !b) return showErr('Add both videos: the correct repetition and the repetition to check.');
-  const ex = document.getElementById('exSel').value;
-  const res = await analyse([a, b], '/api/compare_pose', ps => ({reference:strip(ps[0]), attempt:strip(ps[1]), exercise:ex})); if(!res) return;
-  const {j, poses} = res;
-  document.getElementById('upBadgeRef').style.display = '';
-  showUpload(b, {att:poses[1].kp, ref:poses[0].kp, refFor:j.ref_frame_for, size:poses[1].size, fps:5, diff:j.diff,
-    joints:j.parts.slice(0,2).flatMap(p => REGION_JOINTS[p] || [])});
-  const pos = Math.max(3, Math.min(97, j.score/(2*j.threshold)*100));
-  document.getElementById('upPanel').innerHTML = `<div class="v-word ${j.verdict}">${j.verdict==='correct'?'Looks correct':'Needs correcting'}</div>
-    <div class="v-sub">${j.calibrated ? 'Threshold set for this exercise on REHAB24-6.' : 'General threshold: this exercise was not in the calibration set, so treat the verdict as a guide.'}</div>
-    <div class="panel-h">How far from your correct repetition</div>
-    <div class="meter"><div class="track"><div class="thr"></div><div class="val" style="left:${pos}%"></div></div><div class="labels"><span>Same movement</span><span>Threshold</span><span>Different</span></div></div>
-    <div class="panel-h">${j.verdict==='correct'?'Largest differences found':'What differs'}</div>
-    <ul class="diffs">${j.sentences.map(s => `<li><i></i><span>${s}</span></li>`).join('')}</ul>`;
-};
-document.getElementById('runMatch').onclick = async () => {
-  const a = document.getElementById('fileOne').files[0]; if(!a) return showErr('Add a video first.');
-  const res = await analyse([a], '/api/match_pose', ps => ({clip:strip(ps[0])})); if(!res) return;
-  const {j, poses} = res;
-  document.getElementById('upBadgeRef').style.display = 'none';
-  showUpload(a, {att:poses[0].kp, size:poses[0].size, fps:5});
-  const panel = document.getElementById('upPanel');
-  panel.innerHTML = `<div id="upKnown"></div><p class="panel-h" style="margin-top:18px">Closest AIRS exercises</p><div class="matches" id="upMatches"></div>
-    <p class="muted" style="font-size:15px">Close means a similar shape of movement. AIRS has its own set of knee and hip exercises, so a match is not proof it is the same exercise.</p>`;
-  renderMatches(document.getElementById('upMatches'), document.getElementById('upKnown'), j);
-};
 
-// ---------- start
-fetch('data/gallery.json').then(r => r.json()).then(g => {
-  G = g;
-  document.getElementById('nOwn').textContent = Math.round(g.own_stats.accuracy*100) + '%';
-  ownStage = makeStage({stage:document.getElementById('ownStage'), video:document.getElementById('ownVideo'), canvas:document.getElementById('ownCanvas'),
-    head:document.getElementById('ownHead'), area:document.getElementById('ownArea'), timeline:document.getElementById('ownTimeline')});
-  airsStage = makeStage({stage:document.getElementById('airsStage'), video:document.getElementById('airsVideo'), canvas:document.getElementById('airsCanvas')});
-  upStage = makeStage({stage:document.getElementById('upStage'), video:document.getElementById('upVideo'), canvas:document.getElementById('upCanvas'),
-    head:document.getElementById('upHead'), area:document.getElementById('upArea'), timeline:document.getElementById('upTimeline')});
-  const exs = [...new Set(g.own.map(c => c.exercise))];
-  document.getElementById('exChips').innerHTML = exs.map(e => `<button class="chip" aria-pressed="false">${e}</button>`).join('');
-  document.querySelectorAll('#exChips .chip').forEach(b => b.onclick = () => setOwnExercise(b.textContent));
-  document.getElementById('airsChips').innerHTML = g.airs.map(c => `<button class="chip" aria-pressed="false">${c.exercise}</button>`).join('');
-  document.querySelectorAll('#airsChips .chip').forEach(b => b.onclick = () => setAirsCase(g.airs.find(c => c.exercise === b.textContent)));
-  document.getElementById('exSel').innerHTML += exs.map(e => `<option>${e}</option>`).join('');
-  setOwnExercise('Squat'); setAirsCase(g.airs[0]);
-  hero(g.own.filter(c => c.truth === 'incorrect' && c.verdict === 'incorrect' && ['Squat','Forward lunge','Leg abduction'].includes(c.exercise)).sort((a,b) => b.score/b.threshold - a.score/a.threshold)[0] || g.own[0]);
-  document.getElementById('ownPlay').onclick = e => { const on = ownStage.toggle(); e.target.textContent = on ? 'Pause' : 'Play'; };
-  document.getElementById('ownSlow').onclick = e => { const on = e.target.getAttribute('aria-pressed') !== 'true'; e.target.setAttribute('aria-pressed', on); ownStage.setRate(on ? .5 : 1); };
-  document.getElementById('ownSkel').onclick = e => { const on = e.target.getAttribute('aria-pressed') !== 'true'; e.target.setAttribute('aria-pressed', on); document.getElementById('ownStage').classList.toggle('skeleton-only', on); };
+// ---------- hero
+function hero(){
+  const p = PAIRS.pairs.find(q => q.airs === 'GKR_10' && q.truth === 'incorrect' && Object.values(q.red_share).some(v => v > .05)) || PAIRS.pairs[0];
+  const r = REFS[p.airs];
+  sizeStage(document.getElementById('heroRefStage'), r.size, 380); sizeStage(document.getElementById('heroStage'), p.size, 380);
+  player({video:document.getElementById('heroRefVideo'), canvas:document.getElementById('heroRefCanvas')}).load({kp:r.kp, size:r.size, fps:5, video:r.video, color:COL.ref, width:1.6});
+  player({video:document.getElementById('heroVideo'), canvas:document.getElementById('heroCanvas')}).load({kp:p.kp, size:p.size, fps:5, video:p.video, ref:r.kp, refFor:p.ref_for, z:p.region_z, thr:p.threshold, mirror:p.mirrored});
+  document.getElementById('heroRefCap').textContent = `AIRS therapist: ${r.name.toLowerCase()}`;
+  document.getElementById('heroCap').textContent = `Online video: ${p.exercise.toLowerCase()}, legs in red`;
+}
+
+// ---------- controls
+function controls(prefix, P, stageId){
+  document.getElementById(prefix+'Play').onclick = e => { e.target.textContent = P.toggle() ? 'Pause' : 'Play'; };
+  document.getElementById(prefix+'Slow').onclick = e => { const on = e.target.getAttribute('aria-pressed') !== 'true'; e.target.setAttribute('aria-pressed', on); P.setRate(on ? .5 : 1); };
+  document.getElementById(prefix+'Skel').onclick = e => { const on = e.target.getAttribute('aria-pressed') !== 'true'; e.target.setAttribute('aria-pressed', on); document.querySelector('#'+stageId+' video').style.opacity = on ? 0 : 1; };
+}
+controls('you', youPlayer, 'youStage'); controls('p', pPlayer, 'pStage');
+
+Promise.all([fetch('data/airs_refs.json').then(r => r.json()), fetch('data/pairs.json').then(r => r.json())]).then(([a, b]) => {
+  REFS = a.refs; PAIRS = b;
+  renderPicker('all'); chooseExercise('GKR_10'); renderPicker('all');
+  document.querySelectorAll('#exFilter .chip').forEach(c => c.onclick = () => { document.querySelectorAll('#exFilter .chip').forEach(x => x.setAttribute('aria-pressed', x === c)); renderPicker(c.dataset.f); });
+  const airsIds = [...new Set(PAIRS.pairs.map(p => p.airs))];
+  document.getElementById('pairChips').innerHTML = airsIds.map(id => { const p = PAIRS.pairs.find(q => q.airs === id);
+    return `<button class="chip" data-id="${id}" aria-pressed="false">${p.exercise} ↔ ${REFS[id].name}<small>${p.relation === 'same' ? 'same movement' : 'similar movement'}</small></button>`; }).join('');
+  document.querySelectorAll('#pairChips .chip').forEach(b => b.onclick = () => choosePair(b.dataset.id));
+  choosePair(airsIds[0]); hero();
 });
-tabs(document.getElementById('tab-own'), document.getElementById('tab-airs'), document.getElementById('pane-own'), document.getElementById('pane-airs'));
-tabs(document.getElementById('upTabCompare'), document.getElementById('upTabMatch'), document.getElementById('upCompare'), document.getElementById('upMatch'));
-dropZone('dropRef','fileRef'); dropZone('dropAtt','fileAtt'); dropZone('dropOne','fileOne');
 wake();
 </script>
 </body>
