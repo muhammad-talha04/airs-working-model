@@ -3,154 +3,654 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AIRS working model: exercise error detection from video</title>
-<meta name="description" content="A working model that extends the AIRS rehabilitation study: pose estimation, body-geometry features and DTW matching, tested on the AIRS videos and on outside data.">
+<title>Movement check: where a repetition goes wrong</title>
+<meta name="description" content="A pose model, body angles and time alignment compare an exercise repetition with a correct one and point to the body part that differs. Extends the AIRS home-rehabilitation study.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light;--bg:#ffffff;--panel:#f6f7f9;--text:#191919;--muted:#5f6368;--line:#e3e5e8;--grid:#eceef1;
- --s1:#257de0;--s2:#f47230;--s3:#00b894;--accent:#257de0;--warn:#a15c00}
-@media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#151617;--panel:#1e2022;--text:#efefef;--muted:#a4a7ab;--line:#2e3134;--grid:#2a2d30;
- --s1:#338ced;--s2:#e76624;--s3:#00a888;--accent:#5aa2f2;--warn:#f0b25a}}
+:root{
+  --ink:#1B2733; --ink-2:#2A3A4B; --paper:#EEF2F6; --panel:#FFFFFF; --line:#D5DDE6; --muted:#5B6B7C;
+  --ref:#3D7BFF; --you:#FF5C8A; --ok:#12A67A; --warn:#E58A00; --glow:#FFD84D;
+  --r-lg:22px; --r-md:14px; --r-sm:9px;
+  --display:"Bricolage Grotesque", "Trebuchet MS", sans-serif; --body:"Figtree", system-ui, sans-serif;
+}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--text);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-main{max-width:860px;margin:0 auto;padding:40px 22px 80px}
-nav{position:sticky;top:0;background:var(--bg);border-bottom:1px solid var(--line);z-index:2}
-nav div{max-width:860px;margin:0 auto;padding:10px 22px;display:flex;gap:18px;flex-wrap:wrap;font-size:14px}
-nav a{color:var(--muted);text-decoration:none}nav a:hover{color:var(--text)}
-h1{font-size:30px;line-height:1.25;margin:0 0 10px}
-h2{font-size:22px;margin:56px 0 10px;padding-top:8px}
-h3{font-size:17px;margin:28px 0 6px}
-p,li{color:var(--text)}.muted{color:var(--muted)}
-a{color:var(--accent)}
-.lead{font-size:18px;color:var(--muted);margin:0 0 22px}
-.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:22px 0}
-.stat{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
-.stat b{display:block;font-size:26px;line-height:1.2}
-.stat span{font-size:13px;color:var(--muted)}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin:16px 0}
-.note{border-left:3px solid var(--warn);background:var(--panel);padding:10px 14px;border-radius:0 8px 8px 0;margin:16px 0;font-size:15px}
-.flow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:16px 0;font-size:14px}
-.flow span{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 10px}
-.flow em{color:var(--muted);font-style:normal}
-img.shot{width:100%;border:1px solid var(--line);border-radius:10px;margin:10px 0}
-table{width:100%;border-collapse:collapse;font-size:14px;margin:10px 0}
-th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}
-th{color:var(--muted);font-weight:600}
-td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
-.cell{display:inline-block;min-width:44px;background:linear-gradient(90deg,color-mix(in srgb,var(--s1) 28%,transparent) var(--w),transparent var(--w));padding:0 4px;border-radius:3px}
-details{margin:10px 0}summary{cursor:pointer;color:var(--accent)}
-.chart{width:100%;height:auto;margin:6px 0 4px}
-.chart text{fill:var(--text);font-size:12px}.chart .tick{fill:var(--muted);font-size:11px}.chart .val{fill:var(--muted);font-size:11px}
-.chart .grid{stroke:var(--grid)}.chart .chance{stroke:var(--muted);stroke-dasharray:4 3}
-.chart .bar:hover rect:first-of-type{opacity:.8}
-.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--muted);margin-top:8px}
-.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
-.legend i.dash{border-top:2px dashed var(--muted);height:0;width:16px;border-radius:0;vertical-align:3px}
-code,pre{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13.5px}
-pre{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px;overflow:auto}
-.btn{display:inline-block;background:var(--accent);color:#fff;text-decoration:none;padding:9px 14px;border-radius:8px;margin:4px 8px 4px 0;font-size:15px}
-footer{margin-top:60px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:18px}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--paper);color:var(--ink);font:400 17px/1.6 var(--body);-webkit-font-smoothing:antialiased}
+a{color:var(--ref)}
+:focus-visible{outline:3px solid var(--glow);outline-offset:2px;border-radius:6px}
+h1,h2,h3{font-family:var(--display);line-height:1.08;margin:0}
+h2{font-size:clamp(30px,4vw,44px);font-weight:700;letter-spacing:-.02em}
+h3{font-size:21px;font-weight:700}
+p{margin:0 0 14px}
+.wrap{max-width:1180px;margin:0 auto;padding:0 24px}
+.muted{color:var(--muted)}
+button{font:inherit;cursor:pointer}
+
+/* top bar */
+.bar{position:absolute;top:0;left:0;right:0;z-index:5}
+.bar .wrap{display:flex;align-items:center;gap:22px;height:66px}
+.brand{font-family:var(--display);font-weight:800;font-size:20px;color:#fff;text-decoration:none;display:flex;align-items:center;gap:10px}
+.brand i{width:12px;height:12px;border-radius:50%;background:var(--you);box-shadow:16px 0 0 var(--ref)}
+.brand span{margin-left:16px}
+.bar nav{margin-left:auto;display:flex;gap:20px}
+.bar nav a{color:#C9D6E4;text-decoration:none;font-size:15px}
+.bar nav a:hover{color:#fff}
+
+/* hero: the stage */
+.hero{background:var(--ink);color:#fff;position:relative;overflow:hidden;padding:110px 0 70px}
+.hero::before{content:"";position:absolute;inset:0;background:
+  linear-gradient(rgba(255,255,255,.045) 1px,transparent 1px) 0 0/44px 44px,
+  linear-gradient(90deg,rgba(255,255,255,.045) 1px,transparent 1px) 0 0/44px 44px;
+  mask-image:radial-gradient(ellipse 80% 70% at 70% 55%,#000 30%,transparent 80%)}
+.hero .wrap{position:relative;display:grid;grid-template-columns:1.05fr 1fr;gap:40px;align-items:center}
+.hero h1{font-size:clamp(42px,6.4vw,84px);font-weight:800;letter-spacing:-.035em;line-height:.98}
+.hero .lede{font-size:19px;color:#C9D6E4;max-width:30em;margin:22px 0 30px}
+.cta{display:flex;flex-wrap:wrap;gap:12px}
+.btn{display:inline-flex;align-items:center;gap:9px;border:0;border-radius:999px;padding:13px 22px;font-weight:600;font-size:16px;text-decoration:none;transition:transform .15s ease, background .15s ease}
+.btn:active{transform:scale(.97)}
+.btn-you{background:var(--you);color:#fff}
+.btn-you:hover{background:#ff3f75}
+.btn-ghost{background:transparent;color:#fff;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.35)}
+.btn-ghost:hover{box-shadow:inset 0 0 0 1.5px #fff}
+.legend{display:flex;gap:20px;margin-top:34px;font-size:14px;color:#C9D6E4;flex-wrap:wrap}
+.legend b{display:inline-block;width:22px;height:4px;border-radius:2px;vertical-align:middle;margin-right:8px}
+.duet{position:relative;aspect-ratio:1/1;max-width:520px;justify-self:end;width:100%}
+.duet canvas{width:100%;height:100%;display:block}
+.duet .tag{position:absolute;left:50%;bottom:4%;transform:translateX(-50%);background:rgba(255,255,255,.08);backdrop-filter:blur(6px);border-radius:999px;padding:8px 16px;font-size:14px;white-space:nowrap;color:#E6EEF6}
+.duet .tag em{font-style:normal;color:var(--glow);font-weight:600}
+
+/* sections */
+section{padding:84px 0}
+.intro{display:grid;grid-template-columns:1fr 1fr;gap:48px;align-items:end;margin-bottom:34px}
+.intro p{font-size:18px;margin:0}
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;margin-top:8px}
+.step{background:var(--panel);border-radius:var(--r-md);padding:20px 20px 18px;border:1px solid var(--line)}
+.step .n{font-family:var(--display);font-weight:800;font-size:15px;color:var(--ref);margin-bottom:8px}
+.step h3{font-size:18px;margin-bottom:6px}
+.step p{font-size:15px;margin:0;color:var(--muted)}
+
+/* tabs */
+.tabs{display:inline-flex;background:#DCE4EC;border-radius:999px;padding:5px;margin:4px 0 26px}
+.tabs button{border:0;background:transparent;padding:10px 20px;border-radius:999px;font-weight:600;color:var(--ink-2)}
+.tabs button[aria-selected="true"]{background:var(--ink);color:#fff}
+.mode-note{max-width:62em;margin:-8px 0 22px;color:var(--muted)}
+
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:20px}
+.chip{border:1.5px solid var(--line);background:var(--panel);border-radius:999px;padding:7px 15px;font-weight:500;font-size:15px;color:var(--ink)}
+.chip[aria-pressed="true"]{border-color:var(--ink);background:var(--ink);color:#fff}
+
+.lab{display:grid;grid-template-columns:230px minmax(0,1fr) 330px;gap:22px;align-items:start}
+.reps{display:flex;flex-direction:column;gap:10px}
+.rep{display:flex;align-items:center;gap:12px;text-align:left;border:1.5px solid var(--line);background:var(--panel);border-radius:var(--r-md);padding:12px 14px;color:var(--ink)}
+.rep[aria-pressed="true"]{border-color:var(--ink);box-shadow:0 0 0 3px rgba(27,39,51,.12)}
+.rep .dot{width:12px;height:12px;border-radius:50%;flex:none}
+.rep small{display:block;color:var(--muted);font-size:13px}
+.dot.correct{background:var(--ok)} .dot.incorrect{background:var(--warn)}
+
+.stage{position:relative;background:var(--ink);border-radius:var(--r-lg);overflow:hidden;aspect-ratio:3/4;margin:0 auto;width:100%;max-width:470px}
+.stage video,.stage canvas{position:absolute;inset:0;width:100%;height:100%}
+.stage video{object-fit:cover;opacity:.92;transition:opacity .3s}
+.stage.skeleton-only video{opacity:0}
+.stage .badge{position:absolute;left:14px;top:14px;background:rgba(27,39,51,.72);backdrop-filter:blur(6px);color:#fff;border-radius:999px;padding:6px 12px;font-size:13px;display:flex;gap:12px}
+.stage .badge b{display:inline-block;width:14px;height:3px;border-radius:2px;vertical-align:middle;margin-right:6px}
+.pip{position:absolute;right:12px;top:12px;width:26%;aspect-ratio:3/4;border-radius:10px;overflow:hidden;border:2px solid var(--ref);background:#000}
+.pip video{width:100%;height:100%;object-fit:cover;position:static;opacity:1}
+.pip span{position:absolute;left:0;right:0;bottom:0;font-size:11px;color:#fff;background:rgba(61,123,255,.85);text-align:center;padding:2px}
+
+.controls{display:flex;align-items:center;gap:10px;margin:12px 0 6px;flex-wrap:wrap}
+.icon-btn{border:1.5px solid var(--line);background:var(--panel);border-radius:999px;padding:7px 14px;font-weight:600;font-size:14px;color:var(--ink)}
+.icon-btn[aria-pressed="true"]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.timeline{position:relative;height:64px;background:var(--panel);border:1px solid var(--line);border-radius:var(--r-sm);cursor:pointer;overflow:hidden}
+.timeline svg{position:absolute;inset:0;width:100%;height:100%}
+.timeline .head{position:absolute;top:0;bottom:0;width:2px;background:var(--ink);pointer-events:none}
+.timeline-cap{display:flex;justify-content:space-between;font-size:13px;color:var(--muted);margin-top:4px}
+
+.verdict{background:var(--panel);border:1px solid var(--line);border-radius:var(--r-lg);padding:24px}
+.v-word{font-family:var(--display);font-weight:800;font-size:46px;letter-spacing:-.03em;line-height:1}
+.v-word.correct{color:var(--ok)} .v-word.incorrect{color:var(--warn)}
+.v-sub{margin:8px 0 18px;font-size:15px;color:var(--muted)}
+.truth{display:inline-flex;align-items:center;gap:8px;border-radius:999px;padding:5px 12px;font-size:14px;font-weight:600;margin-bottom:18px}
+.truth.hit{background:#DDF4EC;color:#0B6E51} .truth.miss{background:#FFF0D6;color:#8A5300}
+.meter{margin:4px 0 20px}
+.meter .track{position:relative;height:10px;border-radius:5px;background:linear-gradient(90deg,#CFEFE3 0%,#CFEFE3 50%,#FFE6BF 50%,#FFE6BF 100%)}
+.meter .thr{position:absolute;top:-6px;bottom:-6px;left:50%;width:2px;background:var(--ink)}
+.meter .val{position:absolute;top:50%;width:18px;height:18px;border-radius:50%;transform:translate(-50%,-50%);background:var(--ink);border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.25);transition:left .6s cubic-bezier(.2,.8,.2,1)}
+.meter .labels{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-top:8px}
+.diffs{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:10px}
+.diffs li{display:flex;gap:10px;font-size:15px;line-height:1.45}
+.diffs li i{flex:none;width:10px;height:10px;border-radius:50%;background:var(--glow);margin-top:6px;box-shadow:0 0 0 3px rgba(255,216,77,.35)}
+.panel-h{font-weight:600;font-size:15px;margin:0 0 10px}
+
+/* against AIRS */
+.airs{display:grid;grid-template-columns:minmax(0,420px) minmax(0,1fr);gap:26px;align-items:start}
+.matches{display:flex;flex-direction:column;gap:12px;margin:6px 0 18px}
+.match{display:grid;grid-template-columns:78px 1fr 52px;gap:12px;align-items:center;font-size:15px}
+.match .b{position:relative;height:12px;border-radius:6px;background:#E5EBF1;overflow:hidden}
+.match .b span{position:absolute;left:0;top:0;bottom:0;border-radius:6px;background:var(--ref);transition:width .6s cubic-bezier(.2,.8,.2,1)}
+.match .b .t{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink)}
+.known{display:inline-flex;align-items:center;gap:8px;border-radius:999px;padding:7px 14px;font-weight:600;font-size:15px}
+.known.yes{background:#DDF4EC;color:#0B6E51} .known.no{background:#FFE4EC;color:#A3123F}
+.airs-twins{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:6px}
+.airs-twins figure{margin:0;background:var(--ink);border-radius:var(--r-md);aspect-ratio:1/1;position:relative;overflow:hidden}
+.airs-twins figcaption{position:absolute;left:10px;bottom:8px;font-size:13px;color:#E6EEF6}
+.airs-twins canvas{width:100%;height:100%;display:block}
+
+/* numbers */
+.numbers{background:var(--ink);color:#fff}
+.numbers .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:30px;margin-top:34px}
+.numbers .fig{border-top:2px solid rgba(255,255,255,.15);padding-top:18px}
+.numbers .fig strong{display:block;font-family:var(--display);font-weight:800;font-size:54px;letter-spacing:-.03em;line-height:1}
+.numbers .fig strong.c1{color:var(--you)} .numbers .fig strong.c2{color:#8FB2FF} .numbers .fig strong.c3{color:var(--glow)}
+.numbers .fig p{color:#C9D6E4;font-size:15px;margin:10px 0 0}
+.numbers .more{margin-top:34px}
+.numbers a{color:#fff}
+
+/* upload */
+.up-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:18px 0}
+.drop{position:relative;border:2px dashed #AEBBC9;border-radius:var(--r-lg);background:var(--panel);min-height:170px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px;transition:border-color .15s, background .15s}
+.drop.over{border-color:var(--ref);background:#F0F5FF}
+.drop.filled{border-style:solid;border-color:var(--ok)}
+.drop input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.drop strong{font-family:var(--display);font-size:20px}
+.drop .hint{font-size:14px;color:var(--muted);margin-top:6px}
+.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+select{font:inherit;padding:10px 14px;border-radius:var(--r-sm);border:1.5px solid var(--line);background:var(--panel)}
+.server{display:inline-flex;align-items:center;gap:8px;font-size:14px;color:var(--muted)}
+.server i{width:9px;height:9px;border-radius:50%;background:#AEBBC9}
+.server.ready i{background:var(--ok)} .server.waking i{background:var(--warn);animation:pulse 1.2s infinite}
+@keyframes pulse{50%{opacity:.3}}
+.error{background:#FFE4EC;color:#7D0D30;border-radius:var(--r-sm);padding:12px 16px;margin-top:14px;display:none}
+.progress{display:none;margin-top:16px;font-weight:600}
+.progress span{display:inline-block;width:18px;height:18px;border:3px solid var(--line);border-top-color:var(--you);border-radius:50%;animation:spin 1s linear infinite;vertical-align:-4px;margin-right:10px}
+@keyframes spin{to{transform:rotate(360deg)}}
+#upResult{margin-top:30px;display:none}
+
+footer{background:var(--ink-2);color:#C9D6E4;padding:46px 0;font-size:14px}
+footer .wrap{display:grid;grid-template-columns:1.2fr 1fr;gap:30px}
+footer a{color:#fff}
+footer h3{color:#fff;font-size:18px;margin-bottom:10px}
+
+@media (max-width:1020px){
+  .lab{grid-template-columns:1fr}
+  .reps{flex-direction:row;overflow-x:auto;padding-bottom:4px}
+  .rep{min-width:190px}
+  .airs{grid-template-columns:1fr}
+}
+@media (max-width:760px){
+  .hero{padding-top:90px}
+  .hero .wrap,.intro,footer .wrap{grid-template-columns:1fr}
+  .duet{justify-self:center;max-width:360px}
+  .steps{grid-template-columns:1fr 1fr}
+  .numbers .grid,.up-grid{grid-template-columns:1fr}
+  .bar nav{display:none}
+  section{padding:60px 0}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
 </style>
 </head>
 <body>
-<nav><div><a href="https://airs-exercise-checker.onrender.com"><b>Open the app</b></a><a href="#what">What it is</a><a href="#airs">AIRS results</a><a href="#outside">Outside data</a><a href="#confidence">Pose confidence</a><a href="#unknown">Unknown movements</a><a href="#limits">Limits</a><a href="#run">Run it</a></div></nav>
-<main>
-<h1>A working model for AIRS: finding exercise errors in home videos</h1>
-<p class="lead">Muhammad Talha · BS Data Science, Government College University Faisalabad · contribution to the AIRS rehabilitation study (Baranyi et al.), December 2026</p>
 
-<div class="card" style="margin:18px 0 26px"><b>Try the app.</b> Pick one of the AIRS exercises, or upload your own video of a knee or hip exercise. The app finds the skeleton, lines the movement up with the therapist's correct recording and the recorded errors, and says whether it looks correct, which error it looks like, and which body part differs.<br>
-<a class="btn" href="https://airs-exercise-checker.onrender.com" style="font-size:17px;padding:12px 20px;margin-top:10px">Open the app</a><a class="btn" href="https://github.com/muhammad-talha04/airs-working-model">Code on GitHub</a><br><span class="muted" style="font-size:13px">Free hosting: the first visit after a quiet spell takes about a minute to wake up.</span></div>
+<div class="bar"><div class="wrap">
+  <a class="brand" href="#top"><i></i><span>Movement check</span></a>
+  <nav><a href="#examples">Examples</a><a href="#check">Check your video</a><a href="results/">Results</a><a href="https://github.com/muhammad-talha04/airs-working-model">Code</a></nav>
+</div></div>
 
-<p>The rest of this page is the evaluation: how well the app works on the AIRS videos and on outside data it never saw.</p>
+<header class="hero" id="top">
+  <div class="wrap">
+    <div>
+      <h1>See where a repetition goes wrong.</h1>
+      <p class="lede">The model finds the body in a video, turns it into joint angles, lines the movement up in time with a correct repetition, and points to the body part that differs. It extends the AIRS home-rehabilitation study and is tested here on people it has never seen.</p>
+      <div class="cta">
+        <a class="btn btn-you" href="#examples">Try the examples</a>
+        <a class="btn btn-ghost" href="#check">Check your own video</a>
+      </div>
+      <div class="legend"><span><b style="background:var(--ref)"></b>Correct repetition</span><span><b style="background:var(--you)"></b>Repetition being checked</span><span><b style="background:var(--glow);height:8px;width:8px;border-radius:50%"></b>Where they differ</span></div>
+    </div>
+    <div class="duet" aria-label="Animated skeletons: a correct squat in blue and an incorrect squat in pink, aligned in time">
+      <canvas id="heroCanvas"></canvas>
+      <div class="tag" id="heroTag">Squat, checked against the same person's correct one</div>
+    </div>
+  </div>
+</header>
 
-<div class="stats">
- <div class="stat"><b>78%</b><span>right verdict when the clip comes from a different camera (raw keypoints: 30%)</span></div>
- <div class="stat"><b>28 / 41</b><span>AIRS exercises at 90% or more</span></div>
- <div class="stat"><b>0.92</b><span>AUC for correct vs incorrect on outside data when the patient's own correct repetition is the reference</span></div>
- <div class="stat"><b>64%</b><span>exercise recognised from a camera at 90° to the references</span></div>
-</div>
+<section>
+  <div class="wrap">
+    <div class="intro">
+      <h2>From a phone video to a precise correction</h2>
+      <p class="muted">Pixels change with every camera and room. Joint angles and body-relative positions do not, so the comparison holds when the patient films at home.</p>
+    </div>
+    <div class="steps">
+      <div class="step"><div class="n">1</div><h3>Find the body</h3><p>YOLO11-pose marks 17 points in each frame, ten times a second.</p></div>
+      <div class="step"><div class="n">2</div><h3>Measure the body</h3><p>21 numbers per frame: knee, hip, elbow and shoulder angles, trunk tilt, limb positions scaled to torso length.</p></div>
+      <div class="step"><div class="n">3</div><h3>Line up in time</h3><p>Dynamic time warping matches each moment to the same moment of the correct repetition, at any speed.</p></div>
+      <div class="step"><div class="n">4</div><h3>Point to the error</h3><p>The largest aligned differences become plain sentences: which joint, how much, and when.</p></div>
+    </div>
+  </div>
+</section>
 
-<h2 id="what">What it is</h2>
-<p>AIRS records a patient doing a home exercise and compares it with the therapist's correct recording. This model does that comparison automatically on the public AIRS videos (295 videos, 41 knee-surgery exercises, 25 after cruciate ligament surgery and 16 after knee replacement). For every new clip it says whether the movement matches the correct execution or one of the acted errors, and which body part differs.</p>
-<div class="flow"><span>Video</span><em>→</em><span>YOLO11n-pose, 17 body points, 10 fps</span><em>→</em><span>21 body-relative features: joint angles, trunk tilt, limb positions in torso units</span><em>→</em><span>DTW against the therapist's references</span><em>→</em><span>Verdict, body part, text prompt for a vision-language model</span></div>
-<p>The key change from the AIRS baseline is the features. Raw keypoints change when the patient stands closer, further, or on the other side of the camera. Angles and torso-scaled positions do not, so the same movement looks the same from a different phone.</p>
-<img class="shot" src="https://raw.githubusercontent.com/muhammad-talha04/airs-working-model/main/app/docs/app_screenshot.png" alt="Screenshot of the Streamlit app showing a verdict and the body parts that differ">
-<p class="muted">The local app (Streamlit). Upload a clip, pick the exercise, get the verdict, the frames that differ most and a prompt for a vision-language model.</p>
+<section id="examples" style="padding-top:20px">
+  <div class="wrap">
+    <h2 style="margin-bottom:18px">Examples on people the model never saw</h2>
+    <div class="tabs" role="tablist" aria-label="Comparison mode">
+      <button role="tab" aria-selected="true" id="tab-own" aria-controls="pane-own">Against their own correct repetition</button>
+      <button role="tab" aria-selected="false" id="tab-airs" aria-controls="pane-airs">Against the AIRS recordings</button>
+    </div>
 
-<h2 id="airs">Results on the AIRS videos</h2>
-<p>Each video is split in half. One half goes into the reference gallery, the other half is the query, and the model must pick the right video (correct, or error a, b, c...). In the "different camera" test the query is re-projected as if filmed by another phone: closer or further, tilted up to 8°, and on the other side half the time.</p>
-<div class="legend"><span><i style="background:var(--s2)"></i>Baseline: raw keypoints (AIRS-style)</span><span><i style="background:var(--s1)"></i>This project: body-geometry features</span><span><i class="dash"></i>chance</span></div><svg viewBox="0 0 640 128" role="img" class="chart"><line x1="210.0" x2="210.0" y1="0" y2="108" class="grid"/><text x="210.0" y="122" class="tick" text-anchor="middle">0%</text><line x1="302.5" x2="302.5" y1="0" y2="108" class="grid"/><text x="302.5" y="122" class="tick" text-anchor="middle">25%</text><line x1="395.0" x2="395.0" y1="0" y2="108" class="grid"/><text x="395.0" y="122" class="tick" text-anchor="middle">50%</text><line x1="487.5" x2="487.5" y1="0" y2="108" class="grid"/><text x="487.5" y="122" class="tick" text-anchor="middle">75%</text><line x1="580.0" x2="580.0" y1="0" y2="108" class="grid"/><text x="580.0" y="122" class="tick" text-anchor="middle">100%</text><line x1="262.6" x2="262.6" y1="0" y2="108" class="chance"/><text x="200" y="19.0" class="lab" text-anchor="end">Same recording</text><g class="bar"><title>Same recording · Baseline: raw keypoints (AIRS-style): 76%</title><rect x="210" y="4" width="281.6" height="9" rx="3" fill="var(--s2)"/><rect x="210" y="3" width="430" height="11" fill="transparent"/><text x="496.6" y="12" class="val">76%</text></g><g class="bar"><title>Same recording · This project: body-geometry features: 78%</title><rect x="210" y="15" width="290.4" height="9" rx="3" fill="var(--s1)"/><rect x="210" y="14" width="430" height="11" fill="transparent"/><text x="505.4" y="23" class="val">78%</text></g><text x="200" y="53.0" class="lab" text-anchor="end">Different camera (simulated)</text><g class="bar"><title>Different camera (simulated) · Baseline: raw keypoints (AIRS-style): 30%</title><rect x="210" y="38" width="111.0" height="9" rx="3" fill="var(--s2)"/><rect x="210" y="37" width="430" height="11" fill="transparent"/><text x="326.0" y="46" class="val">30%</text></g><g class="bar"><title>Different camera (simulated) · This project: body-geometry features: 78%</title><rect x="210" y="49" width="287.8" height="9" rx="3" fill="var(--s1)"/><rect x="210" y="48" width="430" height="11" fill="transparent"/><text x="502.8" y="57" class="val">78%</text></g><text x="200" y="87.0" class="lab" text-anchor="end">Separate takes</text><g class="bar"><title>Separate takes · Baseline: raw keypoints (AIRS-style): 57%</title><rect x="210" y="72" width="211.4" height="9" rx="3" fill="var(--s2)"/><rect x="210" y="71" width="430" height="11" fill="transparent"/><text x="426.4" y="80" class="val">57%</text></g><g class="bar"><title>Separate takes · This project: body-geometry features: 86%</title><rect x="210" y="83" width="317.1" height="9" rx="3" fill="var(--s1)"/><rect x="210" y="82" width="430" height="11" fill="transparent"/><text x="532.1" y="91" class="val">86%</text></g></svg>
-<p>Separate takes of the same error, filmed as different recordings: 6/7 matched correctly. On the different-camera test the model catches 94% of acted errors, and 81% of correct clips are left unflagged (raw keypoints: 32%).</p>
-<div class="note"><b>Read this with care.</b> In the halves test the two halves come from the same recording, so the model can partly recognise the recording rather than the movement. An audit found that in 79% of home-camera queries the nearest reference was the query's own recording. The separate-takes test and the outside-data tests below avoid this problem.</div>
-<details><summary>Accuracy and pose confidence for each of the 41 exercises</summary>
-<p class="muted">21 exercises are at 100%. The weakest are GKR_16, GKR_18, TKR_21, GKR_23, GKR_15, TKR_20: exercises where the errors are small changes in a static hold, which a single front camera at 2D cannot see well. Pose confidence is the mean YOLO keypoint confidence (0 to 1).</p>
-<table><thead><tr><th>Exercise</th><th>Videos</th><th class="num">Raw keypoints</th><th class="num">This model</th><th class="num">Pose confidence</th></tr></thead><tbody><tr><td>GKR_01</td><td>5</td><td class="num">40%</td><td class="num"><span class="cell" style="--w:100%">100%</span></td><td class="num">0.78</td></tr><tr><td>GKR_02</td><td>6</td><td class="num">17%</td><td class="num"><span class="cell" style="--w:100%">100%</span></td><td class="num">0.92</td></tr><tr><td>GKR_03</td><td>7</td><td class="num">21%</td><td class="num"><span class="cell" style="--w:79%">79%</span></td><td class="num">0.85</td></tr><tr><td>GKR_04</td><td>5</td><td class="num">40%</td><td class="num"><span class="cell" style="--w:100%">100%</span></td><td class="num">0.86</td></tr><tr><td>GKR_05</td><td>7</td><td class="num">50%</td><td class="num"><span class="cell" style="--w:93%">93%</span></td><td class="num">0.83</td></tr><tr><td>GKR_06</td><td>5</td><td class="num">60%</td><td class="num"><span class="cell" style="--w:100%">100%</span></td><td class="num">0.89</td></tr><tr><td>GKR_07</td><td>6</td><td class="num">17%</td><td class="num"><span class="cell" style="--w:100%">100%</span></td><td class="num">0.83</td></tr><tr><td>GKR_08</td><td>8</td><td class="num">44%</td><td class="num"><span class="cell" style="--w:88%">88%</span></td><td class="num">0.88</td></tr><tr><td>GKR_09</td><td>5</td><td class="num">80%</td><td class="num"><span class="cell" style="--w:100%">100%</span></td><td class="num">0.91</td></tr><tr><td>GKR_10</td><td>10</td><td class="num">40%</td><td class="num"><span class="cell" style="--w:100%">100%</span></td><td class="num">0.86</td></tr><tr><td>GKR_11</td><td>9</td><td class="num">33%</td><td class="num"><span class="cell" style="--w:100%">100%</span></td><td class="num">0.93</td></tr><tr><td>GKR_12</td><td>8</td><td class="num">25%</td><td class="num"><span class="cell" style="--w:94%">94%</span></td><td class="num">0.94</td></tr><tr><td>GKR_13</td><td>10</td><td class="num">30%</td><td class="num"><span class="cell" style="--w:100%">100%</span></td><td class="num">0.86</td></tr><tr><td>GKR_14</td><td>8</td><td class="num">12%</td><td class="num"><span class="cell" style="--w:50%">50%</span></td><td class="num">0.82</td></tr><tr><td>GKR_15</td><td>11</td><td class="num">14%</td><td class="num"><span class="cell" style="--w:36%">36%</span></td><td class="num">0.87</td></tr><tr><td>GKR_16</td><td>8</td><td class="num">6%</td><td class="num"><span class="cell" style="--w:12%">12%</span></td><td class="num">0.89</td></tr><tr><td>GKR_17</td><td>9</td><td class="num">11%</td><td class="num"><span class="cell" style="--w:50%">50%</span></td><td class="num">0.83</td></tr><tr><td>GKR_18</td><td>11</td><td class="num">5%</td><td class="num"><span class="cell" style="--w:18%">18%</span></td><td class="num">0.78</td></tr><tr><td>GKR_19</td><td>7</td><td class="num">21%</td><td class="num"><span class="cell" style="--w:93%">93%</span></td><td class="num">0.85</td></tr><tr><td>GKR_20</td><td>9</td><td class="num">11%</td><td class="num"><span class="cell" style="--w:61%">61%</span></td><td class="num">0.83</td></tr><tr><td>GKR_21</td><td>9</td><td class="num">44%</td><td class="num"><span class="cell" style="--w:94%">94%</span></td><td class="num">0.82</td></tr><tr><td>GKR_22</td><td>8</td><td class="num">50%</td><td class="num"><span class="cell" style="--w:94%">94%</span></td><td class="num">0.79</td></tr><tr><td>GKR_23</td><td>9</td><td class="num">6%</td><td class="num"><span class="cell" style="--w:33%">33%</span></td><td class="num">0.84</td></tr><tr><td>GKR_24</td><td>9</td><td class="num">33%</td><td class="num"><span class="cell" style="--w:44%">44%</span></td><td class="num">0.85</td></tr><tr><td>GKR_25</td><td>10</td><td class="num">30%</td><td class="num"><span class="cell" style="--w:90%">90%</span></td><td class="num">0.86</td></tr><tr><td>TKR_03</td><td>5</td><td class="num">80%</td><td class="num"><span class="cell" style="--w:100%">100%</span></td><td class="num">0.84</td></tr><tr><td>TKR_06</td><td>5</td><td class="num">0%</td><td class="num"><span class="cell" style="--w:90%">90%</span></td><td class="num">0.87</td></tr><tr><td>TKR_07</td><td>4</td><td class="num">38%</td><td class="num"><span class="cell" style="--w:100%">100%</span></td><td class="num">0.81</td></tr><tr><td>TKR_08</td><td>5</td><td class="num">60%</td><td class="num"><span class="cell" style="--w:100%">100%</span></td><td class="num">0.83</td></tr><tr><td>TKR_09</td><td>4</td><td class="num">50%</td><td class="num"><span class="cell" style="--w:100%">100%</span></td><td class="num">0.76</td></tr><tr><td>TKR_10</td><td>7</td><td class="num">43%</td><td class="num"><span class="cell" style="--w:100%">100%</span></td><td class="num">0.84</td></tr><tr><td>TKR_12</td><td>6</td><td class="num">0%</td><td class="num"><span class="cell" style="--w:100%">100%</span></td><td class="num">0.74</td></tr><tr><td>TKR_13</td><td>5</td><td class="num">70%</td><td class="num"><span class="cell" style="--w:100%">100%</span></td><td class="num">0.74</td></tr><tr><td>TKR_14</td><td>7</td><td class="num">14%</td><td class="num"><span class="cell" style="--w:100%">100%</span></td><td class="num">0.84</td></tr><tr><td>TKR_15</td><td>7</td><td class="num">14%</td><td class="num"><span class="cell" style="--w:100%">100%</span></td><td class="num">0.82</td></tr><tr><td>TKR_16</td><td>7</td><td class="num">21%</td><td class="num"><span class="cell" style="--w:57%">57%</span></td><td class="num">0.87</td></tr><tr><td>TKR_17</td><td>7</td><td class="num">36%</td><td class="num"><span class="cell" style="--w:100%">100%</span></td><td class="num">0.90</td></tr><tr><td>TKR_18</td><td>7</td><td class="num">43%</td><td class="num"><span class="cell" style="--w:100%">100%</span></td><td class="num">0.92</td></tr><tr><td>TKR_20</td><td>8</td><td class="num">25%</td><td class="num"><span class="cell" style="--w:38%">38%</span></td><td class="num">0.81</td></tr><tr><td>TKR_21</td><td>7</td><td class="num">21%</td><td class="num"><span class="cell" style="--w:29%">29%</span></td><td class="num">0.75</td></tr><tr><td>TKR_23</td><td>5</td><td class="num">80%</td><td class="num"><span class="cell" style="--w:100%">100%</span></td><td class="num">0.82</td></tr></tbody></table>
-</details>
+    <div id="pane-own" role="tabpanel" aria-labelledby="tab-own">
+      <p class="mode-note">Ten people from the open REHAB24-6 dataset, with every repetition labelled correct or incorrect by experts. Each attempt is compared with the same person's correct repetition, as if a therapist had filmed the patient doing it right once. The decision threshold for each person was set on the other nine, so no example grades itself.</p>
+      <div class="chips" id="exChips" role="group" aria-label="Exercise"></div>
+      <div class="lab">
+        <div class="reps" id="repList" role="group" aria-label="Repetitions"></div>
+        <div>
+          <div class="stage" id="ownStage">
+            <video id="ownVideo" muted playsinline loop preload="auto"></video>
+            <canvas id="ownCanvas"></canvas>
+            <div class="badge"><span><b style="background:var(--you)"></b>Attempt</span><span><b style="background:var(--ref)"></b>Correct, aligned</span></div>
+            <div class="pip"><video id="refVideo" muted playsinline loop preload="auto"></video><span>Correct repetition</span></div>
+          </div>
+          <div class="controls">
+            <button class="icon-btn" id="ownPlay" aria-pressed="false">Pause</button>
+            <button class="icon-btn" id="ownSlow" aria-pressed="false">Half speed</button>
+            <button class="icon-btn" id="ownSkel" aria-pressed="false">Skeletons only</button>
+          </div>
+          <div class="timeline" id="ownTimeline" aria-label="Difference over the repetition. Click to jump.">
+            <svg preserveAspectRatio="none" viewBox="0 0 100 40"><path id="ownArea" fill="rgba(255,92,138,.22)" stroke="var(--you)" stroke-width=".6" vector-effect="non-scaling-stroke"/></svg>
+            <div class="head" id="ownHead"></div>
+          </div>
+          <div class="timeline-cap"><span>Start of repetition</span><span>Difference from the correct one, moment by moment</span><span>End</span></div>
+        </div>
+        <aside class="verdict" aria-live="polite">
+          <div class="v-word" id="vWord">…</div>
+          <div class="v-sub" id="vSub"></div>
+          <div class="truth" id="vTruth"></div>
+          <div class="panel-h">How far from the correct repetition</div>
+          <div class="meter"><div class="track"><div class="thr"></div><div class="val" id="vVal"></div></div>
+            <div class="labels"><span>Same movement</span><span>Threshold</span><span>Different</span></div></div>
+          <div class="panel-h" id="diffHead">What differs</div>
+          <ul class="diffs" id="vDiffs"></ul>
+        </aside>
+      </div>
+    </div>
 
-<h2 id="outside">Tests on outside data</h2>
-<p>The AIRS videos are only one clinic and one camera set-up. To see whether the method holds up on people, rooms and cameras it has never seen, I ran the same pipeline, with no changes and no re-tuning, on public data from other groups.</p>
+    <div id="pane-airs" role="tabpanel" aria-labelledby="tab-airs" hidden>
+      <p class="mode-note">The same outside clips matched against the 295 AIRS videos. AIRS has its own set of knee and hip exercises, all performed by one person, so the closest AIRS exercise is the closest shape of movement, not the same exercise. Clips further than 3.15 from every AIRS recording are reported as not one of the AIRS exercises.</p>
+      <div class="chips" id="airsChips" role="group" aria-label="Exercise"></div>
+      <div class="airs">
+        <div class="stage" id="airsStage" style="max-width:420px">
+          <video id="airsVideo" muted playsinline loop preload="auto"></video>
+          <canvas id="airsCanvas"></canvas>
+          <div class="badge"><span><b style="background:var(--you)"></b>Outside clip</span></div>
+        </div>
+        <div class="verdict">
+          <div id="airsKnown"></div>
+          <p class="panel-h" style="margin-top:20px">Closest AIRS exercises (distance, lower is closer)</p>
+          <div class="matches" id="airsMatches"></div>
+          <div class="airs-twins">
+            <figure><canvas id="twinQ"></canvas><figcaption>Outside clip</figcaption></figure>
+            <figure><canvas id="twinA"></canvas><figcaption id="twinACap">Closest AIRS</figcaption></figure>
+          </div>
+          <p class="muted" id="airsNote" style="margin-top:16px;font-size:15px"></p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
 
-<div class="card"><b>What the outside tests changed in the app.</b> Phone videos filmed upright are stored sideways with a rotation flag. The first run read them with the wrong frame size, so the person was squashed and often not found. The pose step now reads the flag and turns the frame upright, and a test checks it. Before the fix, a person was found in 64.7% of phone-video frames, mean pose confidence was 0.48 and the exercise was recognised in 21.9% of clips. After the fix: 99.9% of frames, confidence 0.845, recognition 78.9%. The phone-video results below are from the fixed version.</div>
-<h3>1. REHAB24-6: real correct and incorrect repetitions</h3>
-<p>REHAB24-6 (Černek et al., 2024, CC BY-NC 4.0) has six exercises filmed by two cameras at 90° to each other, with every repetition labelled correct or incorrect. I used 1069 repetitions from 10 people on the front camera and 537 from the side camera. Each repetition is compared with the three closest correct repetitions in a reference set, and the score should be higher for incorrect ones.</p>
-<p><b>Correct vs incorrect: whose correct repetitions are the reference?</b> (ROC AUC, 0.5 = guessing, 1 = perfect, same camera)</p>
-<div class="legend"><span><i style="background:var(--s2)"></i>Reference: other people&#x27;s correct reps</span><span><i style="background:var(--s1)"></i>Reference: the person&#x27;s own correct reps</span><span><i class="dash"></i>chance</span></div><svg viewBox="0 0 640 264" role="img" class="chart"><line x1="210.0" x2="210.0" y1="0" y2="244" class="grid"/><text x="210.0" y="258" class="tick" text-anchor="middle">0.00</text><line x1="302.5" x2="302.5" y1="0" y2="244" class="grid"/><text x="302.5" y="258" class="tick" text-anchor="middle">0.25</text><line x1="395.0" x2="395.0" y1="0" y2="244" class="grid"/><text x="395.0" y="258" class="tick" text-anchor="middle">0.50</text><line x1="487.5" x2="487.5" y1="0" y2="244" class="grid"/><text x="487.5" y="258" class="tick" text-anchor="middle">0.75</text><line x1="580.0" x2="580.0" y1="0" y2="244" class="grid"/><text x="580.0" y="258" class="tick" text-anchor="middle">1.00</text><line x1="395.0" x2="395.0" y1="0" y2="244" class="chance"/><text x="200" y="19.0" class="lab" text-anchor="end">arm abduction</text><g class="bar"><title>arm abduction · Reference: other people&#x27;s correct reps: 0.69</title><rect x="210" y="4" width="256.8" height="9" rx="3" fill="var(--s2)"/><rect x="210" y="3" width="430" height="11" fill="transparent"/><text x="471.8" y="12" class="val">0.69</text></g><g class="bar"><title>arm abduction · Reference: the person&#x27;s own correct reps: 0.95</title><rect x="210" y="15" width="352.2" height="9" rx="3" fill="var(--s1)"/><rect x="210" y="14" width="430" height="11" fill="transparent"/><text x="567.2" y="23" class="val">0.95</text></g><text x="200" y="53.0" class="lab" text-anchor="end">arm VW raise</text><g class="bar"><title>arm VW raise · Reference: other people&#x27;s correct reps: 0.66</title><rect x="210" y="38" width="243.1" height="9" rx="3" fill="var(--s2)"/><rect x="210" y="37" width="430" height="11" fill="transparent"/><text x="458.1" y="46" class="val">0.66</text></g><g class="bar"><title>arm VW raise · Reference: the person&#x27;s own correct reps: 0.88</title><rect x="210" y="49" width="326.0" height="9" rx="3" fill="var(--s1)"/><rect x="210" y="48" width="430" height="11" fill="transparent"/><text x="541.0" y="57" class="val">0.88</text></g><text x="200" y="87.0" class="lab" text-anchor="end">push-ups</text><g class="bar"><title>push-ups · Reference: other people&#x27;s correct reps: 0.79</title><rect x="210" y="72" width="292.7" height="9" rx="3" fill="var(--s2)"/><rect x="210" y="71" width="430" height="11" fill="transparent"/><text x="507.7" y="80" class="val">0.79</text></g><g class="bar"><title>push-ups · Reference: the person&#x27;s own correct reps: 0.99</title><rect x="210" y="83" width="366.7" height="9" rx="3" fill="var(--s1)"/><rect x="210" y="82" width="430" height="11" fill="transparent"/><text x="581.7" y="91" class="val">0.99</text></g><text x="200" y="121.0" class="lab" text-anchor="end">leg abduction</text><g class="bar"><title>leg abduction · Reference: other people&#x27;s correct reps: 0.63</title><rect x="210" y="106" width="234.2" height="9" rx="3" fill="var(--s2)"/><rect x="210" y="105" width="430" height="11" fill="transparent"/><text x="449.2" y="114" class="val">0.63</text></g><g class="bar"><title>leg abduction · Reference: the person&#x27;s own correct reps: 0.88</title><rect x="210" y="117" width="324.9" height="9" rx="3" fill="var(--s1)"/><rect x="210" y="116" width="430" height="11" fill="transparent"/><text x="539.9" y="125" class="val">0.88</text></g><text x="200" y="155.0" class="lab" text-anchor="end">forward lunge</text><g class="bar"><title>forward lunge · Reference: other people&#x27;s correct reps: 0.50</title><rect x="210" y="140" width="184.6" height="9" rx="3" fill="var(--s2)"/><rect x="210" y="139" width="430" height="11" fill="transparent"/><text x="399.6" y="148" class="val">0.50</text></g><g class="bar"><title>forward lunge · Reference: the person&#x27;s own correct reps: 0.90</title><rect x="210" y="151" width="333.0" height="9" rx="3" fill="var(--s1)"/><rect x="210" y="150" width="430" height="11" fill="transparent"/><text x="548.0" y="159" class="val">0.90</text></g><text x="200" y="189.0" class="lab" text-anchor="end">squat</text><g class="bar"><title>squat · Reference: other people&#x27;s correct reps: 0.55</title><rect x="210" y="174" width="204.6" height="9" rx="3" fill="var(--s2)"/><rect x="210" y="173" width="430" height="11" fill="transparent"/><text x="419.6" y="182" class="val">0.55</text></g><g class="bar"><title>squat · Reference: the person&#x27;s own correct reps: 0.89</title><rect x="210" y="185" width="329.3" height="9" rx="3" fill="var(--s1)"/><rect x="210" y="184" width="430" height="11" fill="transparent"/><text x="544.3" y="193" class="val">0.89</text></g><text x="200" y="223.0" class="lab" text-anchor="end">Mean</text><g class="bar"><title>Mean · Reference: other people&#x27;s correct reps: 0.64</title><rect x="210" y="208" width="236.1" height="9" rx="3" fill="var(--s2)"/><rect x="210" y="207" width="430" height="11" fill="transparent"/><text x="451.1" y="216" class="val">0.64</text></g><g class="bar"><title>Mean · Reference: the person&#x27;s own correct reps: 0.92</title><rect x="210" y="219" width="338.5" height="9" rx="3" fill="var(--s1)"/><rect x="210" y="218" width="430" height="11" fill="transparent"/><text x="553.5" y="227" class="val">0.92</text></g></svg>
-<p>This is the clearest result of the outside tests. When the reference is the same person doing the exercise correctly, the model separates correct from incorrect repetitions well (AUC 0.92). When the reference is other people, it drops to 0.64: the differences between people are as large as the errors. In AIRS terms, the therapist should record the patient doing each exercise correctly once, rather than relying on a demonstration by someone else.</p>
-<table><thead><tr><th>Reference</th><th>Query camera</th><th class="num">Raw keypoints</th><th class="num">This model</th></tr></thead><tbody><tr><td>Other people</td><td>same camera</td><td class="num">0.65</td><td class="num">0.64</td></tr><tr><td>Other people</td><td>camera turned 90°</td><td class="num">0.47</td><td class="num">0.51</td></tr><tr><td>Own</td><td>same camera</td><td class="num">0.93</td><td class="num">0.92</td></tr><tr><td>Own</td><td>camera turned 90°</td><td class="num">0.45</td><td class="num">0.53</td></tr></tbody></table>
-<p>With the camera turned 90° (references from the front, query from the side), error detection falls to chance for both methods (0.53 even with the person's own reference). Body angles seen in 2D change with the viewing direction, so the home camera should stand where the reference was filmed, or the pose should be estimated in 3D. With other people as reference, a fixed rule that needs no incorrect examples (flag a repetition more than 1.5 times as far as a typical correct one) catches 26% of errors and leaves 90% of correct repetitions unflagged.</p>
-<p><b>Which exercise is it?</b> Each repetition is matched against all repetitions of the other people.</p>
-<div class="legend"><span><i style="background:var(--s2)"></i>Baseline: raw keypoints (AIRS-style)</span><span><i style="background:var(--s1)"></i>This project: body-geometry features</span><span><i class="dash"></i>chance</span></div><svg viewBox="0 0 640 94" role="img" class="chart"><line x1="210.0" x2="210.0" y1="0" y2="74" class="grid"/><text x="210.0" y="88" class="tick" text-anchor="middle">0%</text><line x1="302.5" x2="302.5" y1="0" y2="74" class="grid"/><text x="302.5" y="88" class="tick" text-anchor="middle">25%</text><line x1="395.0" x2="395.0" y1="0" y2="74" class="grid"/><text x="395.0" y="88" class="tick" text-anchor="middle">50%</text><line x1="487.5" x2="487.5" y1="0" y2="74" class="grid"/><text x="487.5" y="88" class="tick" text-anchor="middle">75%</text><line x1="580.0" x2="580.0" y1="0" y2="74" class="grid"/><text x="580.0" y="88" class="tick" text-anchor="middle">100%</text><line x1="271.7" x2="271.7" y1="0" y2="74" class="chance"/><text x="200" y="19.0" class="lab" text-anchor="end">Same camera</text><g class="bar"><title>Same camera · Baseline: raw keypoints (AIRS-style): 93%</title><rect x="210" y="4" width="344.1" height="9" rx="3" fill="var(--s2)"/><rect x="210" y="3" width="430" height="11" fill="transparent"/><text x="559.1" y="12" class="val">93%</text></g><g class="bar"><title>Same camera · This project: body-geometry features: 84%</title><rect x="210" y="15" width="311.9" height="9" rx="3" fill="var(--s1)"/><rect x="210" y="14" width="430" height="11" fill="transparent"/><text x="526.9" y="23" class="val">84%</text></g><text x="200" y="53.0" class="lab" text-anchor="end">Different camera</text><g class="bar"><title>Different camera · Baseline: raw keypoints (AIRS-style): 37%</title><rect x="210" y="38" width="135.8" height="9" rx="3" fill="var(--s2)"/><rect x="210" y="37" width="430" height="11" fill="transparent"/><text x="350.8" y="46" class="val">37%</text></g><g class="bar"><title>Different camera · This project: body-geometry features: 64%</title><rect x="210" y="49" width="237.9" height="9" rx="3" fill="var(--s1)"/><rect x="210" y="48" width="430" height="11" fill="transparent"/><text x="452.9" y="57" class="val">64%</text></g></svg>
-<p>On the same camera raw keypoints are slightly better (93% vs 84%). When the clip comes from the side camera, the body-geometry features keep 64% against 37% for raw keypoints, which is the point of the change: the exercise can still be found from a different viewpoint.</p>
+<section class="numbers">
+  <div class="wrap">
+    <h2>What the tests show</h2>
+    <div class="grid">
+      <div class="fig"><strong class="c1" id="nOwn">81%</strong><p>of 1,038 outside repetitions judged correctly against the person's own correct repetition, with every threshold set on other people.</p></div>
+      <div class="fig"><strong class="c2">78%</strong><p>right verdicts on AIRS clips seen from a different simulated phone camera. Raw keypoints, the usual input, reach 30%.</p></div>
+      <div class="fig"><strong class="c3">79%</strong><p>of everyday phone videos of 13 physiotherapy exercises recognised across 8 people, after a rotation bug the outside tests found was fixed.</p></div>
+    </div>
+    <p class="more">Charts, per-exercise tables, the failures and the limits are on the <a href="results/">results page</a>.</p>
+  </div>
+</section>
 
-<h3>2. Phone videos of physiotherapy exercises</h3>
-<p>114 phone clips of 13 physiotherapy exercises by 8 people (EdgeVLM-Labs, Hugging Face). These are hand-held, everyday recordings: different rooms, framing and lighting. Each clip is matched against the clips of the other people only.</p>
-<p>The exercise is named correctly in <b>79%</b> of clips (chance 8%).</p>
-<details><summary>Per exercise</summary><table><thead><tr><th>Exercise</th><th class="num">Recognised</th><th class="num">Pose confidence</th></tr></thead><tbody><tr><td>E1</td><td class="num">88%</td><td class="num">0.81</td></tr><tr><td>E2</td><td class="num">75%</td><td class="num">0.79</td></tr><tr><td>E3</td><td class="num">100%</td><td class="num">0.79</td></tr><tr><td>E4</td><td class="num">100%</td><td class="num">0.83</td></tr><tr><td>E5</td><td class="num">83%</td><td class="num">0.96</td></tr><tr><td>E6</td><td class="num">88%</td><td class="num">0.80</td></tr><tr><td>E7</td><td class="num">100%</td><td class="num">0.82</td></tr><tr><td>E8</td><td class="num">50%</td><td class="num">0.81</td></tr><tr><td>E9</td><td class="num">57%</td><td class="num">0.82</td></tr><tr><td>E10</td><td class="num">57%</td><td class="num">0.89</td></tr><tr><td>E11</td><td class="num">75%</td><td class="num">0.89</td></tr><tr><td>E12</td><td class="num">44%</td><td class="num">0.85</td></tr><tr><td>E13</td><td class="num">100%</td><td class="num">0.93</td></tr></tbody></table>
-<p class="muted">The dataset gives exercise codes (E1 to E13) without names.</p></details>
+<section id="check">
+  <div class="wrap">
+    <div class="intro" style="margin-bottom:10px">
+      <h2>Check your own video</h2>
+      <p class="muted">Film the whole body from the side or front, in good light. Your videos go to the checker for analysis and are deleted straight after.</p>
+    </div>
+    <div class="row" style="justify-content:space-between">
+      <div class="tabs" role="tablist" aria-label="Upload mode" style="margin:14px 0 0">
+        <button role="tab" aria-selected="true" id="upTabCompare">Compare with my correct repetition</button>
+        <button role="tab" aria-selected="false" id="upTabMatch">Find the closest AIRS exercise</button>
+      </div>
+      <span class="server waking" id="server"><i></i><span>Starting the checker</span></span>
+    </div>
 
-<h2 id="confidence">How confident is the pose model?</h2>
-<p>Every keypoint comes with a confidence from 0 to 1. Points under 0.3 are dropped and filled in from neighbouring frames. This is the mean over all points and frames for each source.</p>
-<div class="legend"><span><i style="background:var(--s1)"></i>Mean keypoint confidence (0–1)</span></div><svg viewBox="0 0 640 194" role="img" class="chart"><line x1="210.0" x2="210.0" y1="0" y2="174" class="grid"/><text x="210.0" y="188" class="tick" text-anchor="middle">0.00</text><line x1="302.5" x2="302.5" y1="0" y2="174" class="grid"/><text x="302.5" y="188" class="tick" text-anchor="middle">0.25</text><line x1="395.0" x2="395.0" y1="0" y2="174" class="grid"/><text x="395.0" y="188" class="tick" text-anchor="middle">0.50</text><line x1="487.5" x2="487.5" y1="0" y2="174" class="grid"/><text x="487.5" y="188" class="tick" text-anchor="middle">0.75</text><line x1="580.0" x2="580.0" y1="0" y2="174" class="grid"/><text x="580.0" y="188" class="tick" text-anchor="middle">1.00</text><text x="200" y="16.0" class="lab" text-anchor="end">AIRS clinic videos (41 exercises)</text><g class="bar"><title>AIRS clinic videos (41 exercises) · Mean keypoint confidence (0–1): 0.84</title><rect x="210" y="4" width="311.8" height="14" rx="3" fill="var(--s1)"/><rect x="210" y="3" width="430" height="16" fill="transparent"/><text x="526.8" y="17" class="val">0.84</text></g><text x="200" y="44.0" class="lab" text-anchor="end">REHAB24-6 front camera</text><g class="bar"><title>REHAB24-6 front camera · Mean keypoint confidence (0–1): 0.86</title><rect x="210" y="32" width="316.5" height="14" rx="3" fill="var(--s1)"/><rect x="210" y="31" width="430" height="16" fill="transparent"/><text x="531.5" y="45" class="val">0.86</text></g><text x="200" y="72.0" class="lab" text-anchor="end">REHAB24-6 side camera</text><g class="bar"><title>REHAB24-6 side camera · Mean keypoint confidence (0–1): 0.89</title><rect x="210" y="60" width="329.5" height="14" rx="3" fill="var(--s1)"/><rect x="210" y="59" width="430" height="16" fill="transparent"/><text x="544.5" y="73" class="val">0.89</text></g><text x="200" y="100.0" class="lab" text-anchor="end">Physio phone videos</text><g class="bar"><title>Physio phone videos · Mean keypoint confidence (0–1): 0.84</title><rect x="210" y="88" width="312.6" height="14" rx="3" fill="var(--s1)"/><rect x="210" y="87" width="430" height="16" fill="transparent"/><text x="527.6" y="101" class="val">0.84</text></g><text x="200" y="128.0" class="lab" text-anchor="end">Home workouts (QEVD)</text><g class="bar"><title>Home workouts (QEVD) · Mean keypoint confidence (0–1): 0.74</title><rect x="210" y="116" width="274.2" height="14" rx="3" fill="var(--s1)"/><rect x="210" y="115" width="430" height="16" fill="transparent"/><text x="489.2" y="129" class="val">0.74</text></g><text x="200" y="156.0" class="lab" text-anchor="end">Yoga photos (107 poses)</text><g class="bar"><title>Yoga photos (107 poses) · Mean keypoint confidence (0–1): 0.73</title><rect x="210" y="144" width="270.8" height="14" rx="3" fill="var(--s1)"/><rect x="210" y="143" width="430" height="16" fill="transparent"/><text x="485.8" y="157" class="val">0.73</text></g></svg>
-<h3>REHAB24-6 by exercise and camera</h3>
-<div class="legend"><span><i style="background:var(--s1)"></i>Front camera</span><span><i style="background:var(--s3)"></i>Side camera</span></div><svg viewBox="0 0 640 230" role="img" class="chart"><line x1="210.0" x2="210.0" y1="0" y2="210" class="grid"/><text x="210.0" y="224" class="tick" text-anchor="middle">0.00</text><line x1="302.5" x2="302.5" y1="0" y2="210" class="grid"/><text x="302.5" y="224" class="tick" text-anchor="middle">0.25</text><line x1="395.0" x2="395.0" y1="0" y2="210" class="grid"/><text x="395.0" y="224" class="tick" text-anchor="middle">0.50</text><line x1="487.5" x2="487.5" y1="0" y2="210" class="grid"/><text x="487.5" y="224" class="tick" text-anchor="middle">0.75</text><line x1="580.0" x2="580.0" y1="0" y2="210" class="grid"/><text x="580.0" y="224" class="tick" text-anchor="middle">1.00</text><text x="200" y="19.0" class="lab" text-anchor="end">arm abduction</text><g class="bar"><title>arm abduction · Front camera: 0.82</title><rect x="210" y="4" width="304.5" height="9" rx="3" fill="var(--s1)"/><rect x="210" y="3" width="430" height="11" fill="transparent"/><text x="519.5" y="12" class="val">0.82</text></g><g class="bar"><title>arm abduction · Side camera: 0.88</title><rect x="210" y="15" width="325.2" height="9" rx="3" fill="var(--s3)"/><rect x="210" y="14" width="430" height="11" fill="transparent"/><text x="540.2" y="23" class="val">0.88</text></g><text x="200" y="53.0" class="lab" text-anchor="end">arm VW raise</text><g class="bar"><title>arm VW raise · Front camera: 0.90</title><rect x="210" y="38" width="333.7" height="9" rx="3" fill="var(--s1)"/><rect x="210" y="37" width="430" height="11" fill="transparent"/><text x="548.7" y="46" class="val">0.90</text></g><g class="bar"><title>arm VW raise · Side camera: 0.89</title><rect x="210" y="49" width="330.4" height="9" rx="3" fill="var(--s3)"/><rect x="210" y="48" width="430" height="11" fill="transparent"/><text x="545.4" y="57" class="val">0.89</text></g><text x="200" y="87.0" class="lab" text-anchor="end">push-ups</text><g class="bar"><title>push-ups · Front camera: 0.81</title><rect x="210" y="72" width="301.2" height="9" rx="3" fill="var(--s1)"/><rect x="210" y="71" width="430" height="11" fill="transparent"/><text x="516.2" y="80" class="val">0.81</text></g><g class="bar"><title>push-ups · Side camera: 0.94</title><rect x="210" y="83" width="347.1" height="9" rx="3" fill="var(--s3)"/><rect x="210" y="82" width="430" height="11" fill="transparent"/><text x="562.1" y="91" class="val">0.94</text></g><text x="200" y="121.0" class="lab" text-anchor="end">leg abduction</text><g class="bar"><title>leg abduction · Front camera: 0.87</title><rect x="210" y="106" width="323.0" height="9" rx="3" fill="var(--s1)"/><rect x="210" y="105" width="430" height="11" fill="transparent"/><text x="538.0" y="114" class="val">0.87</text></g><g class="bar"><title>leg abduction · Side camera: 0.87</title><rect x="210" y="117" width="321.2" height="9" rx="3" fill="var(--s3)"/><rect x="210" y="116" width="430" height="11" fill="transparent"/><text x="536.2" y="125" class="val">0.87</text></g><text x="200" y="155.0" class="lab" text-anchor="end">forward lunge</text><g class="bar"><title>forward lunge · Front camera: 0.85</title><rect x="210" y="140" width="313.8" height="9" rx="3" fill="var(--s1)"/><rect x="210" y="139" width="430" height="11" fill="transparent"/><text x="528.8" y="148" class="val">0.85</text></g><g class="bar"><title>forward lunge · Side camera: 0.89</title><rect x="210" y="151" width="329.3" height="9" rx="3" fill="var(--s3)"/><rect x="210" y="150" width="430" height="11" fill="transparent"/><text x="544.3" y="159" class="val">0.89</text></g><text x="200" y="189.0" class="lab" text-anchor="end">squat</text><g class="bar"><title>squat · Front camera: 0.87</title><rect x="210" y="174" width="323.0" height="9" rx="3" fill="var(--s1)"/><rect x="210" y="173" width="430" height="11" fill="transparent"/><text x="538.0" y="182" class="val">0.87</text></g><g class="bar"><title>squat · Side camera: 0.88</title><rect x="210" y="185" width="324.1" height="9" rx="3" fill="var(--s3)"/><rect x="210" y="184" width="430" height="11" fill="transparent"/><text x="539.1" y="193" class="val">0.88</text></g></svg>
-<p>The person's angle to the camera matters most: mean confidence on the front camera is front 0.91, half-profile 0.82, profile 0.81. Room lighting did not lower confidence in this set (0.84 with the lights on, 0.92 with them off).</p>
+    <div id="upCompare">
+      <div class="up-grid">
+        <label class="drop" id="dropRef"><input type="file" accept="video/*" id="fileRef"><strong>Correct repetition</strong><span class="hint">One repetition done right, for example filmed with the therapist</span></label>
+        <label class="drop" id="dropAtt"><input type="file" accept="video/*" id="fileAtt"><strong>Repetition to check</strong><span class="hint">The same exercise, same camera position</span></label>
+      </div>
+      <div class="row">
+        <label for="exSel" class="muted">Exercise</label>
+        <select id="exSel"><option value="">Something else</option></select>
+        <button class="btn btn-you" id="runCompare">Check my repetition</button>
+      </div>
+    </div>
+    <div id="upMatch" hidden>
+      <div class="up-grid" style="grid-template-columns:1fr">
+        <label class="drop" id="dropOne"><input type="file" accept="video/*" id="fileOne"><strong>Exercise video</strong><span class="hint">Up to 60 seconds. The first 10 seconds are matched.</span></label>
+      </div>
+      <button class="btn btn-you" id="runMatch">Find the closest AIRS exercise</button>
+    </div>
+    <div class="progress" id="progress"><span></span>Finding the body and aligning the movement. This takes about a minute on the free server.</div>
+    <div class="error" id="err" role="alert"></div>
 
-<h3>Yoga photos</h3>
-<p>Yoga is a hard case for pose models: inversions, folded limbs and one body part hiding another. I ran the same model on 1070 photos covering 107 yoga poses (Yoga-107, Hugging Face). A person was found in 99% of photos, mean confidence was 0.73, and all 17 points were usable in 29%.</p>
-<div class="legend"><span><i style="background:var(--s1)"></i>Mean keypoint confidence</span></div><svg viewBox="0 0 640 334" role="img" class="chart"><line x1="210.0" x2="210.0" y1="0" y2="314" class="grid"/><text x="210.0" y="328" class="tick" text-anchor="middle">0.00</text><line x1="302.5" x2="302.5" y1="0" y2="314" class="grid"/><text x="302.5" y="328" class="tick" text-anchor="middle">0.25</text><line x1="395.0" x2="395.0" y1="0" y2="314" class="grid"/><text x="395.0" y="328" class="tick" text-anchor="middle">0.50</text><line x1="487.5" x2="487.5" y1="0" y2="314" class="grid"/><text x="487.5" y="328" class="tick" text-anchor="middle">0.75</text><line x1="580.0" x2="580.0" y1="0" y2="314" class="grid"/><text x="580.0" y="328" class="tick" text-anchor="middle">1.00</text><text x="200" y="16.0" class="lab" text-anchor="end">salamba sirsasana</text><g class="bar"><title>salamba sirsasana · Mean keypoint confidence: 0.41</title><rect x="210" y="4" width="150.2" height="14" rx="3" fill="var(--s1)"/><rect x="210" y="3" width="430" height="16" fill="transparent"/><text x="365.2" y="17" class="val">0.41</text></g><text x="200" y="44.0" class="lab" text-anchor="end">urdhva dhanurasana</text><g class="bar"><title>urdhva dhanurasana · Mean keypoint confidence: 0.46</title><rect x="210" y="32" width="170.2" height="14" rx="3" fill="var(--s1)"/><rect x="210" y="31" width="430" height="16" fill="transparent"/><text x="385.2" y="45" class="val">0.46</text></g><text x="200" y="72.0" class="lab" text-anchor="end">dwi pada viparita dandasana</text><g class="bar"><title>dwi pada viparita dandasana · Mean keypoint confidence: 0.48</title><rect x="210" y="60" width="176.9" height="14" rx="3" fill="var(--s1)"/><rect x="210" y="59" width="430" height="16" fill="transparent"/><text x="391.9" y="73" class="val">0.48</text></g><text x="200" y="100.0" class="lab" text-anchor="end">ardha pincha mayurasana</text><g class="bar"><title>ardha pincha mayurasana · Mean keypoint confidence: 0.50</title><rect x="210" y="88" width="185.4" height="14" rx="3" fill="var(--s1)"/><rect x="210" y="87" width="430" height="16" fill="transparent"/><text x="400.4" y="101" class="val">0.50</text></g><text x="200" y="128.0" class="lab" text-anchor="end">balasana</text><g class="bar"><title>balasana · Mean keypoint confidence: 0.52</title><rect x="210" y="116" width="192.4" height="14" rx="3" fill="var(--s1)"/><rect x="210" y="115" width="430" height="16" fill="transparent"/><text x="407.4" y="129" class="val">0.52</text></g><text x="200" y="156.0" class="lab" text-anchor="end">paschimottanasana</text><g class="bar"><title>paschimottanasana · Mean keypoint confidence: 0.52</title><rect x="210" y="144" width="193.1" height="14" rx="3" fill="var(--s1)"/><rect x="210" y="143" width="430" height="16" fill="transparent"/><text x="408.1" y="157" class="val">0.52</text></g><text x="200" y="184.0" class="lab" text-anchor="end">adho mukha vriksasana</text><g class="bar"><title>adho mukha vriksasana · Mean keypoint confidence: 0.53</title><rect x="210" y="172" width="194.6" height="14" rx="3" fill="var(--s1)"/><rect x="210" y="171" width="430" height="16" fill="transparent"/><text x="409.6" y="185" class="val">0.53</text></g><text x="200" y="212.0" class="lab" text-anchor="end">janu sirsasana</text><g class="bar"><title>janu sirsasana · Mean keypoint confidence: 0.53</title><rect x="210" y="200" width="195.4" height="14" rx="3" fill="var(--s1)"/><rect x="210" y="199" width="430" height="16" fill="transparent"/><text x="410.4" y="213" class="val">0.53</text></g><text x="200" y="240.0" class="lab" text-anchor="end">— easiest: tulasana</text><g class="bar"><title>— easiest: tulasana · Mean keypoint confidence: 0.92</title><rect x="210" y="228" width="340.0" height="14" rx="3" fill="var(--s1)"/><rect x="210" y="227" width="430" height="16" fill="transparent"/><text x="555.0" y="241" class="val">0.92</text></g><text x="200" y="268.0" class="lab" text-anchor="end">— easiest: vriksasana</text><g class="bar"><title>— easiest: vriksasana · Mean keypoint confidence: 0.92</title><rect x="210" y="256" width="340.4" height="14" rx="3" fill="var(--s1)"/><rect x="210" y="255" width="430" height="16" fill="transparent"/><text x="555.4" y="269" class="val">0.92</text></g><text x="200" y="296.0" class="lab" text-anchor="end">— easiest: virabhadrasana ii</text><g class="bar"><title>— easiest: virabhadrasana ii · Mean keypoint confidence: 0.92</title><rect x="210" y="284" width="340.8" height="14" rx="3" fill="var(--s1)"/><rect x="210" y="283" width="430" height="16" fill="transparent"/><text x="555.8" y="297" class="val">0.92</text></g></svg>
-<details><summary>Confidence per body point on yoga photos</summary><div class="legend"><span><i style="background:var(--s1)"></i>Mean confidence on yoga photos</span></div><svg viewBox="0 0 640 502" role="img" class="chart"><line x1="210.0" x2="210.0" y1="0" y2="482" class="grid"/><text x="210.0" y="496" class="tick" text-anchor="middle">0.00</text><line x1="302.5" x2="302.5" y1="0" y2="482" class="grid"/><text x="302.5" y="496" class="tick" text-anchor="middle">0.25</text><line x1="395.0" x2="395.0" y1="0" y2="482" class="grid"/><text x="395.0" y="496" class="tick" text-anchor="middle">0.50</text><line x1="487.5" x2="487.5" y1="0" y2="482" class="grid"/><text x="487.5" y="496" class="tick" text-anchor="middle">0.75</text><line x1="580.0" x2="580.0" y1="0" y2="482" class="grid"/><text x="580.0" y="496" class="tick" text-anchor="middle">1.00</text><text x="200" y="16.0" class="lab" text-anchor="end">right ear</text><g class="bar"><title>right ear · Mean confidence on yoga photos: 0.51</title><rect x="210" y="4" width="187.2" height="14" rx="3" fill="var(--s1)"/><rect x="210" y="3" width="430" height="16" fill="transparent"/><text x="402.2" y="17" class="val">0.51</text></g><text x="200" y="44.0" class="lab" text-anchor="end">left ear</text><g class="bar"><title>left ear · Mean confidence on yoga photos: 0.51</title><rect x="210" y="32" width="189.1" height="14" rx="3" fill="var(--s1)"/><rect x="210" y="31" width="430" height="16" fill="transparent"/><text x="404.1" y="45" class="val">0.51</text></g><text x="200" y="72.0" class="lab" text-anchor="end">right eye</text><g class="bar"><title>right eye · Mean confidence on yoga photos: 0.59</title><rect x="210" y="60" width="218.7" height="14" rx="3" fill="var(--s1)"/><rect x="210" y="59" width="430" height="16" fill="transparent"/><text x="433.7" y="73" class="val">0.59</text></g><text x="200" y="100.0" class="lab" text-anchor="end">left ankle</text><g class="bar"><title>left ankle · Mean confidence on yoga photos: 0.61</title><rect x="210" y="88" width="224.2" height="14" rx="3" fill="var(--s1)"/><rect x="210" y="87" width="430" height="16" fill="transparent"/><text x="439.2" y="101" class="val">0.61</text></g><text x="200" y="128.0" class="lab" text-anchor="end">right ankle</text><g class="bar"><title>right ankle · Mean confidence on yoga photos: 0.61</title><rect x="210" y="116" width="224.6" height="14" rx="3" fill="var(--s1)"/><rect x="210" y="115" width="430" height="16" fill="transparent"/><text x="439.6" y="129" class="val">0.61</text></g><text x="200" y="156.0" class="lab" text-anchor="end">left eye</text><g class="bar"><title>left eye · Mean confidence on yoga photos: 0.61</title><rect x="210" y="144" width="227.2" height="14" rx="3" fill="var(--s1)"/><rect x="210" y="143" width="430" height="16" fill="transparent"/><text x="442.2" y="157" class="val">0.61</text></g><text x="200" y="184.0" class="lab" text-anchor="end">nose</text><g class="bar"><title>nose · Mean confidence on yoga photos: 0.75</title><rect x="210" y="172" width="278.6" height="14" rx="3" fill="var(--s1)"/><rect x="210" y="171" width="430" height="16" fill="transparent"/><text x="493.6" y="185" class="val">0.75</text></g><text x="200" y="212.0" class="lab" text-anchor="end">left knee</text><g class="bar"><title>left knee · Mean confidence on yoga photos: 0.79</title><rect x="210" y="200" width="291.2" height="14" rx="3" fill="var(--s1)"/><rect x="210" y="199" width="430" height="16" fill="transparent"/><text x="506.2" y="213" class="val">0.79</text></g><text x="200" y="240.0" class="lab" text-anchor="end">right knee</text><g class="bar"><title>right knee · Mean confidence on yoga photos: 0.79</title><rect x="210" y="228" width="291.6" height="14" rx="3" fill="var(--s1)"/><rect x="210" y="227" width="430" height="16" fill="transparent"/><text x="506.6" y="241" class="val">0.79</text></g><text x="200" y="268.0" class="lab" text-anchor="end">left wrist</text><g class="bar"><title>left wrist · Mean confidence on yoga photos: 0.80</title><rect x="210" y="256" width="294.2" height="14" rx="3" fill="var(--s1)"/><rect x="210" y="255" width="430" height="16" fill="transparent"/><text x="509.2" y="269" class="val">0.80</text></g><text x="200" y="296.0" class="lab" text-anchor="end">right wrist</text><g class="bar"><title>right wrist · Mean confidence on yoga photos: 0.80</title><rect x="210" y="284" width="294.5" height="14" rx="3" fill="var(--s1)"/><rect x="210" y="283" width="430" height="16" fill="transparent"/><text x="509.5" y="297" class="val">0.80</text></g><text x="200" y="324.0" class="lab" text-anchor="end">left elbow</text><g class="bar"><title>left elbow · Mean confidence on yoga photos: 0.83</title><rect x="210" y="312" width="305.6" height="14" rx="3" fill="var(--s1)"/><rect x="210" y="311" width="430" height="16" fill="transparent"/><text x="520.6" y="325" class="val">0.83</text></g><text x="200" y="352.0" class="lab" text-anchor="end">right elbow</text><g class="bar"><title>right elbow · Mean confidence on yoga photos: 0.83</title><rect x="210" y="340" width="306.0" height="14" rx="3" fill="var(--s1)"/><rect x="210" y="339" width="430" height="16" fill="transparent"/><text x="521.0" y="353" class="val">0.83</text></g><text x="200" y="380.0" class="lab" text-anchor="end">right hip</text><g class="bar"><title>right hip · Mean confidence on yoga photos: 0.89</title><rect x="210" y="368" width="328.9" height="14" rx="3" fill="var(--s1)"/><rect x="210" y="367" width="430" height="16" fill="transparent"/><text x="543.9" y="381" class="val">0.89</text></g><text x="200" y="408.0" class="lab" text-anchor="end">left hip</text><g class="bar"><title>left hip · Mean confidence on yoga photos: 0.89</title><rect x="210" y="396" width="329.3" height="14" rx="3" fill="var(--s1)"/><rect x="210" y="395" width="430" height="16" fill="transparent"/><text x="544.3" y="409" class="val">0.89</text></g><text x="200" y="436.0" class="lab" text-anchor="end">right shoulder</text><g class="bar"><title>right shoulder · Mean confidence on yoga photos: 0.90</title><rect x="210" y="424" width="331.2" height="14" rx="3" fill="var(--s1)"/><rect x="210" y="423" width="430" height="16" fill="transparent"/><text x="546.2" y="437" class="val">0.90</text></g><text x="200" y="464.0" class="lab" text-anchor="end">left shoulder</text><g class="bar"><title>left shoulder · Mean confidence on yoga photos: 0.90</title><rect x="210" y="452" width="331.9" height="14" rx="3" fill="var(--s1)"/><rect x="210" y="451" width="430" height="16" fill="transparent"/><text x="546.9" y="465" class="val">0.90</text></g></svg></details>
-<p>Wrists, ankles and face points drop first in folded and upside-down poses. For AIRS this means exercises lying down or bending forward deserve a second camera angle or a 3D pose model.</p>
-
-<h2 id="unknown">What happens with a movement it does not know?</h2>
-<p>The model always picks the nearest reference, so a clip of something else (a yoga class, a gym session) would still get a "verdict". To check this I compared how far outside clips are from the nearest AIRS reference with how far real AIRS clips are. 95% of real AIRS clips are within a distance of 3.15 (median 1.00), so anything further can be reported as "not one of the known exercises".</p>
-<table><thead><tr><th>10-second windows from</th><th class="num">Windows</th><th class="num">Median distance</th><th class="num">Would be accepted as an AIRS exercise</th></tr></thead><tbody><tr><td>home workouts (QEVD)</td><td class="num">36</td><td class="num">3.83</td><td class="num">3%</td></tr><tr><td>physio phone videos</td><td class="num">54</td><td class="num">4.58</td><td class="num">6%</td></tr><tr><td>rehab lab videos (REHAB24-6)</td><td class="num">60</td><td class="num">3.34</td><td class="num">47%</td></tr></tbody></table>
-<p>The app now runs this check on uploaded clips and shows a warning when a clip is further than this from every AIRS reference. It is the first change I would make.</p>
-
-<h2 id="limits">Limits</h2>
-<ul>
-<li>The AIRS errors are acted by healthy people, so they are larger and cleaner than real patient mistakes. REHAB24-6 has the same issue.</li>
-<li>The halves test shares a recording between gallery and query (see the note above). The takes and outside-data tests are the fairer numbers.</li>
-<li>Pose is 2D from one camera. Errors along the camera's line of sight, and small balance shifts in static holds, are the main misses.</li>
-<li>The physio and workout videos have no correctness labels, so there they test recognition and pose quality, not error detection.</li>
-<li>AIRS itself analyses recordings after the session and gives feedback to the therapist. A live, on-screen version for patients is a possible next step but was not tested here.</li>
-</ul>
-
-<h2 id="run">Run it yourself</h2>
-<p>All code, the pose files for the 295 AIRS videos and the result files are on GitHub. It runs on a normal laptop CPU with Python 3.10 or newer.</p>
-<a class="btn" href="https://github.com/muhammad-talha04/airs-working-model">Code on GitHub</a><a class="btn" href="https://github.com/muhammad-talha04/airs-working-model/archive/refs/heads/main.zip">Download as ZIP</a>
-<pre>cd app
-python -m venv .venv
-.venv\Scripts\activate          (Windows)   or   source .venv/bin/activate
-pip install -r requirements.txt
-python test_app.py             # checks the pipeline
-python evaluate.py             # reproduces the AIRS results
-python download_videos.py      # optional: the public AIRS videos, about 1 GB
-python -m streamlit run streamlit_app.py</pre>
-<p class="muted">The outside-data tests are in <code>outside-tests/</code>. Result files: <a href="data/rehab24.json">REHAB24-6</a> · <a href="data/ood_physio_yoga.json">physio, workout and yoga</a> · <a href="data/airs_per_exercise.json">AIRS per exercise</a>.</p>
+    <div id="upResult">
+      <div class="lab" style="grid-template-columns:minmax(0,1fr) 330px">
+        <div>
+          <div class="stage" id="upStage" style="max-width:none">
+            <video id="upVideo" muted playsinline loop></video>
+            <canvas id="upCanvas"></canvas>
+            <div class="badge"><span><b style="background:var(--you)"></b>Your video</span><span id="upBadgeRef"><b style="background:var(--ref)"></b>Correct, aligned</span></div>
+          </div>
+          <div class="timeline" id="upTimeline" style="margin-top:12px"><svg preserveAspectRatio="none" viewBox="0 0 100 40"><path id="upArea" fill="rgba(255,92,138,.22)" stroke="var(--you)" stroke-width=".6" vector-effect="non-scaling-stroke"/></svg><div class="head" id="upHead"></div></div>
+        </div>
+        <aside class="verdict" id="upPanel" aria-live="polite"></aside>
+      </div>
+    </div>
+  </div>
+</section>
 
 <footer>
-<p>Data: AIRS videos (Baranyi et al., arXiv 2507.08624, public release); REHAB24-6 (Zenodo 13305826, CC BY-NC 4.0); physiotherapy phone videos (Hugging Face EdgeVLM-Labs/physio-exercise-videos); QEVD-FIT-COACH benchmark (Qualcomm, research licence); Yoga-107 (Hugging Face rotemvahava/yoga-poses-107). Only derived numbers are shown here; no outside video or photo is republished. Pose model: Ultralytics YOLO11n-pose (AGPL-3.0).</p>
-<p>Contact: Muhammad Talha · <a href="https://linkedin.com/in/muhammad-talha04">LinkedIn</a></p>
+  <div class="wrap">
+    <div>
+      <h3>Movement check</h3>
+      <p>Muhammad Talha, BS Data Science, Government College University Faisalabad. A working model extending the AIRS study (Baranyi et al., arXiv 2507.08624) at ELTE.</p>
+      <p><a href="results/">Results and evaluation</a> · <a href="https://github.com/muhammad-talha04/airs-working-model">Code on GitHub</a></p>
+    </div>
+    <div>
+      <p>Example videos: REHAB24-6 (Černek et al., 2024), Zenodo 13305826, licensed CC BY-NC 4.0. Clips are cut, cropped and brightened. AIRS poses from the public AIRS release. Pose model: Ultralytics YOLO11n-pose (AGPL-3.0), run through ONNX.</p>
+    </div>
+  </div>
 </footer>
-</main>
+
+<script>
+const API = 'https://airs-exercise-checker.onrender.com';
+const EDGES = [[5,7],[7,9],[6,8],[8,10],[5,6],[5,11],[6,12],[11,12],[11,13],[13,15],[12,14],[14,16]];
+const REGION_JOINTS = {'left arm':[5,7,9],'right arm':[6,8,10],'left leg':[11,13,15],'right leg':[12,14,16],'trunk':[5,6,11,12]};
+const COL = {ref:'#3D7BFF', you:'#FF5C8A', glow:'#FFD84D'};
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// ---------- geometry helpers
+const mid = (a,b) => (a && b && a[0]!=null && b[0]!=null) ? [(a[0]+b[0])/2,(a[1]+b[1])/2] : null;
+function frameAt(kp, f){                    // interpolated skeleton at fractional frame f
+  const n = kp.length; if(!n) return null;
+  const i = Math.max(0, Math.min(n-1, Math.floor(f))), j = Math.min(n-1, i+1), t = Math.min(1, Math.max(0, f - i));
+  return kp[i].map((p,k) => { const q = kp[j][k];
+    if(p[0]==null) return q[0]==null ? [null,null] : q;
+    if(q[0]==null) return p;
+    return [p[0]+(q[0]-p[0])*t, p[1]+(q[1]-p[1])*t]; });
+}
+function anchor(s){ const hip = mid(s[11],s[12]), sh = mid(s[5],s[6]);
+  if(!hip || !sh) return null; return {hip, len: Math.hypot(sh[0]-hip[0], sh[1]-hip[1]) || 1}; }
+function alignTo(ref, att){                 // move the correct skeleton onto the attempt's body
+  const a = anchor(ref), b = anchor(att); if(!a || !b) return null;
+  const s = b.len / a.len;
+  return ref.map(p => p[0]==null ? [null,null] : [b.hip[0] + (p[0]-a.hip[0])*s, b.hip[1] + (p[1]-a.hip[1])*s]);
+}
+function drawSkel(ctx, s, color, scale, opts={}){
+  if(!s) return;
+  const lw = (opts.width || 5) * scale;
+  ctx.save(); ctx.lineCap='round'; ctx.lineJoin='round'; ctx.strokeStyle=color; ctx.lineWidth=lw;
+  ctx.globalAlpha = opts.alpha ?? 1;
+  if(opts.shadow){ ctx.shadowColor=color; ctx.shadowBlur=opts.shadow*scale; }
+  const prog = opts.progress ?? 1;
+  EDGES.forEach(([a,b], idx) => { const p=s[a], q=s[b]; if(p[0]==null||q[0]==null) return;
+    const local = Math.min(1, Math.max(0, prog*EDGES.length - idx*0.6)); if(local<=0) return;
+    ctx.beginPath(); ctx.moveTo(p[0]*scale,p[1]*scale);
+    ctx.lineTo((p[0]+(q[0]-p[0])*local)*scale,(p[1]+(q[1]-p[1])*local)*scale); ctx.stroke(); });
+  const sh = mid(s[5],s[6]);
+  if(s[0][0]!=null && sh && prog>0.9){ const r = Math.hypot(s[0][0]-sh[0], s[0][1]-sh[1])*0.45;
+    ctx.beginPath(); ctx.arc(s[0][0]*scale, s[0][1]*scale, Math.max(r,4)*scale, 0, Math.PI*2); ctx.stroke(); }
+  ctx.restore();
+}
+function drawGlow(ctx, s, joints, scale, pulse){
+  if(!s) return; ctx.save();
+  joints.forEach(k => { const p=s[k]; if(!p || p[0]==null) return;
+    const r = (9 + 5*pulse)*scale;
+    const g = ctx.createRadialGradient(p[0]*scale,p[1]*scale,0,p[0]*scale,p[1]*scale,r*2.2);
+    g.addColorStop(0,'rgba(255,216,77,.95)'); g.addColorStop(.45,'rgba(255,216,77,.35)'); g.addColorStop(1,'rgba(255,216,77,0)');
+    ctx.fillStyle=g; ctx.beginPath(); ctx.arc(p[0]*scale,p[1]*scale,r*2.2,0,Math.PI*2); ctx.fill(); });
+  ctx.restore();
+}
+function fitCanvas(c){ const r = c.getBoundingClientRect(), d = devicePixelRatio || 1;
+  if(c.width !== Math.round(r.width*d) || c.height !== Math.round(r.height*d)){ c.width = Math.round(r.width*d); c.height = Math.round(r.height*d); }
+  return {w:c.width, h:c.height, d}; }
+function areaPath(vals){ if(!vals.length) return '';
+  const m = Math.max(...vals) || 1, n = vals.length;
+  let d = 'M0,40 '; vals.forEach((v,i) => { d += `L${(i/(Math.max(1,n-1))*100).toFixed(2)},${(40 - v/m*34).toFixed(2)} `; });
+  return d + 'L100,40 Z'; }
+function bboxScale(kpFrames, W, H, pad=0.14){   // fit a skeleton sequence into a W x H box
+  let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
+  kpFrames.forEach(fr => fr.forEach(p => { if(p[0]==null) return; x0=Math.min(x0,p[0]); y0=Math.min(y0,p[1]); x1=Math.max(x1,p[0]); y1=Math.max(y1,p[1]); }));
+  const s = Math.min(W*(1-2*pad)/(x1-x0||1), H*(1-2*pad)/(y1-y0||1));
+  return {s, ox: W/2 - (x0+x1)/2*s, oy: H/2 - (y0+y1)/2*s};
+}
+const place = (s, t) => s && s.map(p => p[0]==null ? [null,null] : [p[0]*t.s + t.ox, p[1]*t.s + t.oy]);
+
+// ---------- a stage: video + attempt skeleton + aligned correct skeleton
+function makeStage({stage, video, canvas, head, area, timeline}){
+  const st = {data:null, playing:true, rate:1, raf:null, start:performance.now()};
+  function t(){ return (video.src && video.readyState >= 2) ? video.currentTime : ((performance.now()-st.start)/1000*st.rate) % (st.data.n/st.data.fps); }
+  function draw(){
+    st.raf = requestAnimationFrame(draw);
+    if(!st.data) return;
+    const D = st.data, {w,h} = fitCanvas(canvas), ctx = canvas.getContext('2d');
+    ctx.clearRect(0,0,w,h);
+    const f = Math.min(D.n-1, t()*D.fps);
+    const sc = w / D.size[0];                       // canvas px per skeleton px (video is drawn to fill the stage)
+    const oy = (h - D.size[1]*sc)/2;
+    ctx.save(); ctx.translate(0, oy);
+    const att = frameAt(D.att, f);
+    let ref = null;
+    if(D.ref){ const rf = D.refFor[Math.min(D.refFor.length-1, Math.round(f))]; ref = alignTo(frameAt(D.ref, rf), att); }
+    if(ref) drawSkel(ctx, ref, COL.ref, sc, {width:4.5, alpha:.9});
+    drawSkel(ctx, att, COL.you, sc, {width:5.5, shadow:10});
+    if(D.joints && D.diff){ const v = D.diff[Math.min(D.diff.length-1, Math.round(f))] / D.diffMax;
+      if(v > .45) drawGlow(ctx, att, D.joints, sc, (Math.sin(performance.now()/180)+1)/2 * v); }
+    ctx.restore();
+    if(head) head.style.left = (f/Math.max(1,D.n-1)*100) + '%';
+  }
+  if(timeline) timeline.addEventListener('click', e => {
+    if(!st.data) return; const r = timeline.getBoundingClientRect();
+    const tt = (e.clientX - r.left)/r.width * st.data.n / st.data.fps;
+    if(video.src) video.currentTime = tt; else st.start = performance.now() - tt*1000/st.rate; });
+  st.load = (D) => {
+    D.n = D.att.length; D.diffMax = D.diff ? Math.max(...D.diff) || 1 : 1;
+    st.data = D; st.start = performance.now();
+    if(area) area.setAttribute('d', D.diff ? areaPath(D.diff) : '');
+    if(D.video){ video.src = D.video; video.playbackRate = st.rate; if(st.playing) video.play().catch(()=>{}); }
+    else { video.removeAttribute('src'); video.load(); }
+    if(!st.raf) draw();
+  };
+  st.setRate = r => { st.rate = r; video.playbackRate = r; };
+  st.toggle = () => { st.playing = !st.playing; if(st.playing) video.play().catch(()=>{}); else video.pause(); return st.playing; };
+  return st;
+}
+
+// ---------- hero duet: skeletons only, drawn in once on load
+function hero(c){
+  const canvas = document.getElementById('heroCanvas'), ctx = canvas.getContext('2d');
+  const att = c.attempt.kp, ref = c.reference.kp, n = att.length, fps = 5;
+  const tr = bboxScale(att, 360, 360, .1);
+  const joints = c.parts.slice(0,1).flatMap(p => REGION_JOINTS[p] || []);
+  const diffMax = Math.max(...c.diff);
+  const t0 = performance.now();
+  document.getElementById('heroTag').innerHTML = `${c.exercise}, checked against the same person's correct one: <em>${c.parts[0]} differs</em>`;
+  (function loop(){
+    requestAnimationFrame(loop);
+    const {w,h} = fitCanvas(canvas), sc = w/360, el = (performance.now()-t0)/1000;
+    ctx.clearRect(0,0,w,h);
+    const f = reduceMotion ? c.worst : ((el*fps*0.8) % n);
+    const a = place(frameAt(att,f), tr), r = alignTo(frameAt(ref, c.ref_frame_for[Math.round(f) % n]), frameAt(att,f));
+    const prog = reduceMotion ? 1 : Math.min(1, el/1.6);
+    // floor shadow
+    ctx.fillStyle='rgba(255,255,255,.05)'; ctx.beginPath(); ctx.ellipse(w/2, h*.86, w*.26, h*.03, 0, 0, Math.PI*2); ctx.fill();
+    drawSkel(ctx, place(r, tr), COL.ref, sc, {width:7, alpha:.85, progress:prog});
+    drawSkel(ctx, a, COL.you, sc, {width:8, shadow:18, progress:Math.max(0, prog*1.15-.15)});
+    const v = c.diff[Math.round(f) % n] / diffMax;
+    if(prog >= 1 && v > .4) drawGlow(ctx, a, joints, sc*1.25, (Math.sin(performance.now()/180)+1)/2*v);
+  })();
+}
+
+// ---------- own-reference gallery
+let G = null, ownStage, airsStage;
+const pretty = s => s.charAt(0).toUpperCase() + s.slice(1);
+function setOwnCase(c){
+  document.querySelectorAll('.rep').forEach(b => b.setAttribute('aria-pressed', b.dataset.id === c.id));
+  ownStage.load({att:c.attempt.kp, ref:c.reference.kp, refFor:c.ref_frame_for, size:c.attempt.size, fps:G.fps,
+    video:c.attempt.video, diff:c.diff, joints:c.parts.slice(0,2).flatMap(p => REGION_JOINTS[p] || [])});
+  const rv = document.getElementById('refVideo'); rv.src = c.reference.video; rv.play().catch(()=>{});
+  const vw = document.getElementById('vWord'); vw.textContent = c.verdict === 'correct' ? 'Looks correct' : 'Needs correcting';
+  vw.className = 'v-word ' + c.verdict;
+  document.getElementById('vSub').textContent = `${c.exercise}${c.subtype && c.subtype !== 'nan' ? ', ' + c.subtype : ''} · person ${c.person}, repetition ${c.attempt.rep}`;
+  const hit = c.verdict === c.truth, tr = document.getElementById('vTruth');
+  tr.className = 'truth ' + (hit ? 'hit' : 'miss');
+  tr.textContent = hit ? `Expert label: ${c.truth}. The model agrees.` : `Expert label: ${c.truth}. The model misses this one.`;
+  const pos = Math.max(3, Math.min(97, c.score / (2*c.threshold) * 100));
+  const val = document.getElementById('vVal'); val.style.left = '50%'; requestAnimationFrame(() => requestAnimationFrame(() => val.style.left = pos + '%'));
+  document.getElementById('diffHead').textContent = c.verdict === 'correct' ? 'Largest differences found' : 'What differs';
+  document.getElementById('vDiffs').innerHTML = c.sentences.map(s => `<li><i></i><span>${s}</span></li>`).join('');
+}
+function setOwnExercise(ex){
+  document.querySelectorAll('#exChips .chip').forEach(b => b.setAttribute('aria-pressed', b.textContent === ex));
+  const cases = G.own.filter(c => c.exercise === ex);
+  document.getElementById('repList').innerHTML = cases.map(c =>
+    `<button class="rep" data-id="${c.id}" aria-pressed="false"><span class="dot ${c.truth}"></span><span>Repetition ${c.attempt.rep}<small>Expert label: ${c.truth}</small></span></button>`).join('');
+  document.querySelectorAll('.rep').forEach(b => b.onclick = () => setOwnCase(G.own.find(c => c.id === b.dataset.id)));
+  setOwnCase(cases.find(c => c.truth === 'incorrect' && c.verdict === 'incorrect') || cases[0]);
+}
+
+// ---------- against AIRS
+const twins = {};
+function twin(id, kp, size){
+  const canvas = document.getElementById(id), color = id === 'twinA' ? COL.ref : COL.you;
+  twins[id] = {kp, tr: bboxScale(kp, 300, 300, .12)};
+  if(twins[id].loop) return; twins[id].loop = true;
+  (function loop(){ requestAnimationFrame(loop); const T = twins[id]; const {w,h} = fitCanvas(canvas), ctx = canvas.getContext('2d');
+    ctx.clearRect(0,0,w,h); const f = reduceMotion ? 0 : (performance.now()/1000*5) % T.kp.length;
+    drawSkel(ctx, place(frameAt(T.kp,f), T.tr), color, w/300, {width:5, shadow:8}); })();
+}
+function setAirsCase(c){
+  document.querySelectorAll('#airsChips .chip').forEach(b => b.setAttribute('aria-pressed', b.textContent === c.exercise));
+  airsStage.load({att:c.query.kp, size:c.query.size, fps:G.fps, video:c.query.video});
+  renderMatches(document.getElementById('airsMatches'), document.getElementById('airsKnown'), c);
+  twin('twinQ', c.query.kp); twin('twinA', c.airs_skeleton.kp);
+  document.getElementById('twinACap').textContent = 'Closest AIRS: ' + c.matches[0].airs;
+  const notes = {
+    'Push-up':'Accepted as known although AIRS has no push-up: from the front, this table push-up keeps the body upright and still, like several AIRS standing exercises. Distance alone cannot always tell exercises apart, which is why the own-reference mode is the main use.',
+    'Arm V-W raise':'Rejected correctly: no AIRS exercise raises both arms overhead, and the distance is far above the threshold.'};
+  document.getElementById('airsNote').textContent = notes[c.exercise] || (c.accepted
+    ? `Accepted as close to ${c.matches[0].airs}. That means the shape of the movement is similar, not that it is the same exercise.`
+    : 'Not close enough to any AIRS exercise, so the app would say it does not know this movement.');
+}
+function renderMatches(box, known, c){
+  known.innerHTML = c.accepted ? '<span class="known yes">Close to an AIRS exercise</span>' : '<span class="known no">Not one of the AIRS exercises</span>';
+  const max = Math.max(6.5, ...c.matches.map(m => m.distance));
+  box.innerHTML = c.matches.map(m => `<div class="match"><strong>${m.airs}</strong><div class="b"><span style="width:0"></span><i class="t" style="left:${c.threshold/max*100}%"></i></div><span>${m.distance.toFixed(2)}</span></div>`).join('');
+  requestAnimationFrame(() => requestAnimationFrame(() => box.querySelectorAll('.b span').forEach((s,i) => s.style.width = (c.matches[i].distance/max*100) + '%')));
+}
+
+// ---------- tabs
+function tabs(a, b, pa, pb){ [a,b].forEach(btn => btn.onclick = () => {
+  a.setAttribute('aria-selected', btn===a); b.setAttribute('aria-selected', btn===b); pa.hidden = btn!==a; pb.hidden = btn!==b; }); }
+
+// ---------- upload
+const server = document.getElementById('server');
+let serverReady = false;
+async function wake(tries=0){
+  try{ const r = await fetch(API + '/api/health', {cache:'no-store'}); if(r.ok){ serverReady = true; server.className='server ready'; server.lastElementChild.textContent='Checker ready'; return; } }catch(e){}
+  server.lastElementChild.textContent = tries > 3 ? 'Starting the checker (free hosting, up to a minute)' : 'Starting the checker';
+  setTimeout(() => wake(tries+1), 5000);
+}
+function dropZone(id, inputId){ const z = document.getElementById(id), inp = document.getElementById(inputId);
+  ['dragenter','dragover'].forEach(e => z.addEventListener(e, ev => { ev.preventDefault(); z.classList.add('over'); }));
+  ['dragleave','drop'].forEach(e => z.addEventListener(e, () => z.classList.remove('over')));
+  z.addEventListener('drop', ev => { ev.preventDefault(); if(ev.dataTransfer.files[0]){ inp.files = ev.dataTransfer.files; inp.dispatchEvent(new Event('change')); } });
+  inp.addEventListener('change', () => { const f = inp.files[0]; if(!f) return; z.classList.add('filled'); z.querySelector('.hint').textContent = f.name; });
+}
+const err = document.getElementById('err'), prog = document.getElementById('progress');
+function showErr(m){ err.textContent = m; err.style.display = 'block'; }
+async function post(path, form){
+  err.style.display = 'none'; prog.style.display = 'block'; document.getElementById('upResult').style.display = 'none';
+  try{
+    const r = await fetch(API + path, {method:'POST', body:form});
+    const j = await r.json().catch(() => ({}));
+    if(!r.ok) throw new Error(j.detail || 'The checker could not process these videos. Try a shorter clip with the whole body visible.');
+    return j;
+  }catch(e){ showErr(e.message.includes('fetch') ? 'The checker is not reachable yet. Wait until it shows "Checker ready", then try again.' : e.message); return null; }
+  finally{ prog.style.display = 'none'; }
+}
+let upStage;
+function showUpload(file, D){
+  const v = document.getElementById('upVideo'), st = document.getElementById('upStage');
+  st.style.aspectRatio = `${D.size[0]} / ${D.size[1]}`; st.style.width = `min(100%, ${Math.round(620*D.size[0]/D.size[1])}px)`;
+  document.getElementById('upResult').style.display = 'block';
+  D.video = URL.createObjectURL(file); upStage.load(D);
+  document.getElementById('upResult').scrollIntoView({behavior: reduceMotion ? 'auto' : 'smooth', block:'start'});
+}
+document.getElementById('runCompare').onclick = async () => {
+  const a = document.getElementById('fileRef').files[0], b = document.getElementById('fileAtt').files[0];
+  if(!a || !b) return showErr('Add both videos: the correct repetition and the repetition to check.');
+  const fd = new FormData(); fd.append('reference', a); fd.append('attempt', b); fd.append('exercise', document.getElementById('exSel').value);
+  const j = await post('/api/compare', fd); if(!j) return;
+  document.getElementById('upBadgeRef').style.display = '';
+  showUpload(b, {att:j.attempt.kp, ref:j.reference.kp, refFor:j.ref_frame_for, size:j.attempt.size, fps:j.attempt.fps, diff:j.diff,
+    joints:j.parts.slice(0,2).flatMap(p => REGION_JOINTS[p] || [])});
+  const pos = Math.max(3, Math.min(97, j.score/(2*j.threshold)*100));
+  document.getElementById('upPanel').innerHTML = `<div class="v-word ${j.verdict}">${j.verdict==='correct'?'Looks correct':'Needs correcting'}</div>
+    <div class="v-sub">${j.calibrated ? 'Threshold set for this exercise on REHAB24-6.' : 'General threshold: this exercise was not in the calibration set, so treat the verdict as a guide.'}</div>
+    <div class="panel-h">How far from your correct repetition</div>
+    <div class="meter"><div class="track"><div class="thr"></div><div class="val" style="left:${pos}%"></div></div><div class="labels"><span>Same movement</span><span>Threshold</span><span>Different</span></div></div>
+    <div class="panel-h">${j.verdict==='correct'?'Largest differences found':'What differs'}</div>
+    <ul class="diffs">${j.sentences.map(s => `<li><i></i><span>${s}</span></li>`).join('')}</ul>`;
+};
+document.getElementById('runMatch').onclick = async () => {
+  const a = document.getElementById('fileOne').files[0]; if(!a) return showErr('Add a video first.');
+  const fd = new FormData(); fd.append('clip', a);
+  const j = await post('/api/match', fd); if(!j) return;
+  document.getElementById('upBadgeRef').style.display = 'none';
+  showUpload(a, {att:j.query.kp, size:j.query.size, fps:j.query.fps});
+  const panel = document.getElementById('upPanel');
+  panel.innerHTML = `<div id="upKnown"></div><p class="panel-h" style="margin-top:18px">Closest AIRS exercises</p><div class="matches" id="upMatches"></div>
+    <p class="muted" style="font-size:15px">Close means a similar shape of movement. AIRS has its own set of knee and hip exercises, so a match is not proof it is the same exercise.</p>`;
+  renderMatches(document.getElementById('upMatches'), document.getElementById('upKnown'), j);
+};
+
+// ---------- start
+fetch('data/gallery.json').then(r => r.json()).then(g => {
+  G = g;
+  document.getElementById('nOwn').textContent = Math.round(g.own_stats.accuracy*100) + '%';
+  ownStage = makeStage({stage:document.getElementById('ownStage'), video:document.getElementById('ownVideo'), canvas:document.getElementById('ownCanvas'),
+    head:document.getElementById('ownHead'), area:document.getElementById('ownArea'), timeline:document.getElementById('ownTimeline')});
+  airsStage = makeStage({stage:document.getElementById('airsStage'), video:document.getElementById('airsVideo'), canvas:document.getElementById('airsCanvas')});
+  upStage = makeStage({stage:document.getElementById('upStage'), video:document.getElementById('upVideo'), canvas:document.getElementById('upCanvas'),
+    head:document.getElementById('upHead'), area:document.getElementById('upArea'), timeline:document.getElementById('upTimeline')});
+  const exs = [...new Set(g.own.map(c => c.exercise))];
+  document.getElementById('exChips').innerHTML = exs.map(e => `<button class="chip" aria-pressed="false">${e}</button>`).join('');
+  document.querySelectorAll('#exChips .chip').forEach(b => b.onclick = () => setOwnExercise(b.textContent));
+  document.getElementById('airsChips').innerHTML = g.airs.map(c => `<button class="chip" aria-pressed="false">${c.exercise}</button>`).join('');
+  document.querySelectorAll('#airsChips .chip').forEach(b => b.onclick = () => setAirsCase(g.airs.find(c => c.exercise === b.textContent)));
+  document.getElementById('exSel').innerHTML += exs.map(e => `<option>${e}</option>`).join('');
+  setOwnExercise('Squat'); setAirsCase(g.airs[0]);
+  hero(g.own.filter(c => c.truth === 'incorrect' && c.verdict === 'incorrect' && ['Squat','Forward lunge','Leg abduction'].includes(c.exercise)).sort((a,b) => b.score/b.threshold - a.score/a.threshold)[0] || g.own[0]);
+  document.getElementById('ownPlay').onclick = e => { const on = ownStage.toggle(); e.target.textContent = on ? 'Pause' : 'Play'; };
+  document.getElementById('ownSlow').onclick = e => { const on = e.target.getAttribute('aria-pressed') !== 'true'; e.target.setAttribute('aria-pressed', on); ownStage.setRate(on ? .5 : 1); };
+  document.getElementById('ownSkel').onclick = e => { const on = e.target.getAttribute('aria-pressed') !== 'true'; e.target.setAttribute('aria-pressed', on); document.getElementById('ownStage').classList.toggle('skeleton-only', on); };
+});
+tabs(document.getElementById('tab-own'), document.getElementById('tab-airs'), document.getElementById('pane-own'), document.getElementById('pane-airs'));
+tabs(document.getElementById('upTabCompare'), document.getElementById('upTabMatch'), document.getElementById('upCompare'), document.getElementById('upMatch'));
+dropZone('dropRef','fileRef'); dropZone('dropAtt','fileAtt'); dropZone('dropOne','fileOne');
+wake();
+</script>
 </body>
 </html>

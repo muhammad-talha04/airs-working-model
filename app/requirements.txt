@@ -7,5 +7,8 @@ altair
 streamlit>=1.40
 opencv-python-headless
 onnxruntime
+fastapi
+uvicorn
+python-multipart
 # optional: the PyTorch version of the pose model (about 1 GB). Without it the ONNX copy in models/ is used.
 # ultralytics

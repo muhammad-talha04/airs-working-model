@@ -5,4 +5,5 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 COPY . .
 ENV PORT=8501
-CMD streamlit run streamlit_app.py --server.port $PORT --server.address 0.0.0.0 --server.headless true --browser.gatherUsageStats false
+# The hosted service runs the API behind the showcase page. For the Streamlit app locally: python -m streamlit run streamlit_app.py
+CMD uvicorn api:app --host 0.0.0.0 --port $PORT
