@@ -314,7 +314,7 @@ footer h3{color:#fff;font-size:18px;margin-bottom:10px}
   <div class="wrap">
     <div class="intro" style="margin-bottom:10px">
       <h2>Check your own video</h2>
-      <p class="muted">Film the whole body from the side or front, in good light. Your videos go to the checker for analysis and are deleted straight after.</p>
+      <p class="muted">Film the whole body from the side or front, in good light. The pose model runs in your browser, so your videos stay on your device. Only the skeleton points are sent to the checker.</p>
     </div>
     <div class="row" style="justify-content:space-between">
       <div class="tabs" role="tablist" aria-label="Upload mode" style="margin:14px 0 0">
@@ -341,7 +341,7 @@ footer h3{color:#fff;font-size:18px;margin-bottom:10px}
       </div>
       <button class="btn btn-you" id="runMatch">Find the closest AIRS exercise</button>
     </div>
-    <div class="progress" id="progress"><span></span>Finding the body and aligning the movement. This takes about a minute on the free server.</div>
+    <div class="progress" id="progress"><span></span><b>Working</b></div>
     <div class="error" id="err" role="alert"></div>
 
     <div id="upResult">
@@ -564,6 +564,57 @@ function renderMatches(box, known, c){
 function tabs(a, b, pa, pb){ [a,b].forEach(btn => btn.onclick = () => {
   a.setAttribute('aria-selected', btn===a); b.setAttribute('aria-selected', btn===b); pa.hidden = btn!==a; pb.hidden = btn!==b; }); }
 
+
+// ---------- pose in the browser: the same YOLO11n-pose ONNX model the server uses, run on the visitor's device
+const ORT_VER = '1.20.1';
+let ortSession = null;
+function loadScript(src){ return new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(new Error('Could not load the pose model runtime. Check your connection and try again.')); document.head.appendChild(s); }); }
+async function poseModel(){
+  if(ortSession) return ortSession;
+  if(!window.ort) await loadScript(`https://cdn.jsdelivr.net/npm/onnxruntime-web@${ORT_VER}/dist/ort.min.js`);
+  ort.env.wasm.wasmPaths = `https://cdn.jsdelivr.net/npm/onnxruntime-web@${ORT_VER}/dist/`;
+  ortSession = await ort.InferenceSession.create('models/yolo11n-pose.onnx', {executionProviders:['wasm']});
+  return ortSession;
+}
+function iou(a, b){ const x0 = Math.max(a[0]-a[2]/2, b[0]-b[2]/2), y0 = Math.max(a[1]-a[3]/2, b[1]-b[3]/2),
+  x1 = Math.min(a[0]+a[2]/2, b[0]+b[2]/2), y1 = Math.min(a[1]+a[3]/2, b[1]+b[3]/2);
+  const i = Math.max(0, x1-x0) * Math.max(0, y1-y0); return i / (a[2]*a[3] + b[2]*b[3] - i); }
+async function poseVideo(file, onProgress, maxSec = 60){
+  const session = await poseModel();
+  const v = document.createElement('video'); v.muted = true; v.playsInline = true; v.preload = 'auto'; v.src = URL.createObjectURL(file);
+  await new Promise((res, rej) => { v.onloadeddata = res; v.onerror = () => rej(new Error(`${file.name}: this file could not be read as a video. Try an MP4 or MOV file.`)); });
+  if(!v.videoWidth) throw new Error(`${file.name}: this file could not be read as a video.`);
+  const W = 480, H = Math.round(v.videoHeight * W / v.videoWidth / 2) * 2;           // same frame size as the server pipeline
+  const r = Math.min(480 / H, 480 / W), nh = Math.round(H*r), nw = Math.round(W*r);
+  const ph = (32 - nh % 32) % 32, pw = (32 - nw % 32) % 32, top = Math.floor(ph/2), left = Math.floor(pw/2);
+  const cw = nw + pw, chh = nh + ph;
+  const cv = document.createElement('canvas'); cv.width = cw; cv.height = chh; const cx = cv.getContext('2d', {willReadFrequently:true});
+  const dur = Math.min(v.duration || 0, maxSec), n = Math.max(1, Math.floor(dur * 5));
+  const kp = [], conf = [], input = new Float32Array(3 * cw * chh);
+  for(let i = 0; i < n; i++){
+    await new Promise(res => { v.onseeked = res; v.currentTime = Math.min(i / 5 + 0.02, Math.max(0, v.duration - 0.05)); });
+    cx.fillStyle = 'rgb(114,114,114)'; cx.fillRect(0, 0, cw, chh); cx.drawImage(v, left, top, nw, nh);
+    const px = cx.getImageData(0, 0, cw, chh).data, plane = cw * chh;
+    for(let j = 0; j < plane; j++){ input[j] = px[j*4]/255; input[plane + j] = px[j*4+1]/255; input[2*plane + j] = px[j*4+2]/255; }
+    const out = await session.run({[session.inputNames[0]]: new ort.Tensor('float32', input, [1, 3, chh, cw])});
+    const o = out[session.outputNames[0]], N = o.dims[2], d = o.data;
+    let cands = [];
+    for(let k = 0; k < N; k++){ const s = d[4*N + k]; if(s > 0.25) cands.push({k, s, box:[d[k], d[N+k], d[2*N+k], d[3*N+k]]}); }
+    cands.sort((a, b) => b.s - a.s);
+    const keep = []; cands.forEach(c => { if(keep.every(q => iou(q.box, c.box) <= 0.7)) keep.push(c); });
+    if(!keep.length){ kp.push(Array.from({length:17}, () => [null, null])); conf.push(new Array(17).fill(0)); }
+    else {
+      const b = keep.reduce((a, c) => c.box[2]*c.box[3] > a.box[2]*a.box[3] ? c : a), k = b.k;
+      const f = [], c = [];
+      for(let j = 0; j < 17; j++){ f.push([(d[(5+3*j)*N + k] - left) / r, (d[(6+3*j)*N + k] - top) / r]); c.push(d[(7+3*j)*N + k]); }
+      kp.push(f); conf.push(c);
+    }
+    onProgress && onProgress(i + 1, n);
+  }
+  URL.revokeObjectURL(v.src);
+  return {kp, conf, size:[W, H], fps:5};
+}
+
 // ---------- upload
 const server = document.getElementById('server');
 let serverReady = false;
@@ -580,16 +631,6 @@ function dropZone(id, inputId){ const z = document.getElementById(id), inp = doc
 }
 const err = document.getElementById('err'), prog = document.getElementById('progress');
 function showErr(m){ err.textContent = m; err.style.display = 'block'; }
-async function post(path, form){
-  err.style.display = 'none'; prog.style.display = 'block'; document.getElementById('upResult').style.display = 'none';
-  try{
-    const r = await fetch(API + path, {method:'POST', body:form});
-    const j = await r.json().catch(() => ({}));
-    if(!r.ok) throw new Error(j.detail || 'The checker could not process these videos. Try a shorter clip with the whole body visible.');
-    return j;
-  }catch(e){ showErr(e.message.includes('fetch') ? 'The checker is not reachable yet. Wait until it shows "Checker ready", then try again.' : e.message); return null; }
-  finally{ prog.style.display = 'none'; }
-}
 let upStage;
 function showUpload(file, D){
   const v = document.getElementById('upVideo'), st = document.getElementById('upStage');
@@ -598,13 +639,34 @@ function showUpload(file, D){
   D.video = URL.createObjectURL(file); upStage.load(D);
   document.getElementById('upResult').scrollIntoView({behavior: reduceMotion ? 'auto' : 'smooth', block:'start'});
 }
+async function analyse(files, path, body){
+  err.style.display = 'none'; document.getElementById('upResult').style.display = 'none'; prog.style.display = 'block';
+  const say = m => prog.lastChild.textContent = m;
+  try{
+    say('Loading the pose model in your browser (about 12 MB, once).');
+    await poseModel();
+    const poses = [];
+    for(const [i, f] of files.entries()){
+      poses.push(await poseVideo(f, (k, n) => say(`Finding the body in ${files.length > 1 ? (i ? 'the repetition to check' : 'the correct repetition') : 'your video'}: frame ${k} of ${n}`)));
+    }
+    poses.forEach((p, i) => { if(p.conf.filter(c => c.reduce((a,b) => a+b, 0)/17 > 0.3).length < p.conf.length/2) throw new Error(`${files[i].name}: no person was found in most of the video. Film the whole body with good light.`); });
+    say(serverReady ? 'Aligning the movement and comparing.' : 'Waiting for the checker to start (free hosting, up to a minute).');
+    const r = await fetch(API + path, {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body(poses))});
+    const j = await r.json().catch(() => ({}));
+    if(!r.ok) throw new Error(typeof j.detail === 'string' ? j.detail : 'The checker could not process these videos. Try a shorter clip with the whole body visible.');
+    return {j, poses};
+  }catch(e){ showErr(/fetch|network/i.test(e.message) ? 'The checker is not reachable yet. Wait until it shows "Checker ready", then try again.' : e.message); return null; }
+  finally{ prog.style.display = 'none'; }
+}
+const strip = p => ({kp:p.kp, conf:p.conf, size:p.size});
 document.getElementById('runCompare').onclick = async () => {
   const a = document.getElementById('fileRef').files[0], b = document.getElementById('fileAtt').files[0];
   if(!a || !b) return showErr('Add both videos: the correct repetition and the repetition to check.');
-  const fd = new FormData(); fd.append('reference', a); fd.append('attempt', b); fd.append('exercise', document.getElementById('exSel').value);
-  const j = await post('/api/compare', fd); if(!j) return;
+  const ex = document.getElementById('exSel').value;
+  const res = await analyse([a, b], '/api/compare_pose', ps => ({reference:strip(ps[0]), attempt:strip(ps[1]), exercise:ex})); if(!res) return;
+  const {j, poses} = res;
   document.getElementById('upBadgeRef').style.display = '';
-  showUpload(b, {att:j.attempt.kp, ref:j.reference.kp, refFor:j.ref_frame_for, size:j.attempt.size, fps:j.attempt.fps, diff:j.diff,
+  showUpload(b, {att:poses[1].kp, ref:poses[0].kp, refFor:j.ref_frame_for, size:poses[1].size, fps:5, diff:j.diff,
     joints:j.parts.slice(0,2).flatMap(p => REGION_JOINTS[p] || [])});
   const pos = Math.max(3, Math.min(97, j.score/(2*j.threshold)*100));
   document.getElementById('upPanel').innerHTML = `<div class="v-word ${j.verdict}">${j.verdict==='correct'?'Looks correct':'Needs correcting'}</div>
@@ -616,10 +678,10 @@ document.getElementById('runCompare').onclick = async () => {
 };
 document.getElementById('runMatch').onclick = async () => {
   const a = document.getElementById('fileOne').files[0]; if(!a) return showErr('Add a video first.');
-  const fd = new FormData(); fd.append('clip', a);
-  const j = await post('/api/match', fd); if(!j) return;
+  const res = await analyse([a], '/api/match_pose', ps => ({clip:strip(ps[0])})); if(!res) return;
+  const {j, poses} = res;
   document.getElementById('upBadgeRef').style.display = 'none';
-  showUpload(a, {att:j.query.kp, size:j.query.size, fps:j.query.fps});
+  showUpload(a, {att:poses[0].kp, size:poses[0].size, fps:5});
   const panel = document.getElementById('upPanel');
   panel.innerHTML = `<div id="upKnown"></div><p class="panel-h" style="margin-top:18px">Closest AIRS exercises</p><div class="matches" id="upMatches"></div>
     <p class="muted" style="font-size:15px">Close means a similar shape of movement. AIRS has its own set of knee and hip exercises, so a match is not proof it is the same exercise.</p>`;
